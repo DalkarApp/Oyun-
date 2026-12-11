@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Sound } from './sound.js';
 import * as Shop from './shop.js';
+import { headGeometry, WARDEN_BUMPS, GHOST_BUMPS, wardenFaceTexture, ghostFaceTexture, clothTexture, furTexture } from './faces.js';
 
 const $ = id => document.getElementById(id);
 const sfx = new Sound();
@@ -342,11 +343,13 @@ function addFurn(L, kind, x, z, w, d, h, opt = {}) {
   const wood = mat.darkWood;
   switch (kind) {
     case 'bed': {
-      g.add(box(w, 0.3, d, wood, 0, 0.2, 0));
-      g.add(box(w - 0.08, 0.16, d - 0.1, mat.cloth, 0, 0.43, 0.03));
-      g.add(box(w * 0.6, 0.1, 0.35, mat.white, 0, 0.55, -d / 2 + 0.3));
-      g.add(box(w, 1.0, 0.08, wood, 0, 0.5, -d / 2));
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.08, 0.2, 0.08, wood, sx * (w / 2 - 0.04), 0.05, sz * (d / 2 - 0.04)));
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.07, 0.4, 0.07, wood, sx * (w / 2 - 0.04), 0.2, sz * (d / 2 - 0.04)));
+      for (const sx of [-1, 1]) g.add(box(0.05, 0.13, d, wood, sx * (w / 2 - 0.03), 0.4, 0));
+      g.add(box(w, 0.13, 0.05, wood, 0, 0.4, d / 2 - 0.03));
+      g.add(box(w - 0.08, 0.17, d - 0.1, mat.cloth, 0, 0.55, 0.03));
+      g.add(box(w * 0.6, 0.1, 0.35, mat.white, 0, 0.68, -d / 2 + 0.3));
+      g.add(box(w, 1.1, 0.08, wood, 0, 0.55, -d / 2));
+      g.add(box(0.02, 0.3, d * 0.8, M({ color: 0x4a3a30 }), -w / 2 - 0.01, 0.48, 0.1)); // sarkan battaniye (tek yan)
       break;
     }
     case 'table': case 'desk': case 'bench': {
@@ -499,7 +502,7 @@ creaky.forEach(c => { const p = box(1.1, 0.012, 0.5, M({ color: 0x241810 }), c.x
 // =================== EŞYALAR ===================
 const ITEM = {
   tornavida: { name: 'Tornavida', desc: 'Vidalı kapıları ve plakaları söker. Eline alıp kapıya bakarak Etkileşim\'e basılı tut.' },
-  silah: { name: 'Tabanca', desc: 'Bekçiyi bir süre bayıltır, köpeği uyutur. Mermi gerekir (en fazla 25).' },
+  silah: { name: 'Tabanca', desc: 'Bekçinin yatağının altından aldın. Bekçiyi bir süre bayıltır, köpeği uyutur. Mermi gerekir (en fazla 25).' },
   kirmizi_anahtar: { name: 'Kırmızı Anahtar', desc: 'Kırmızı işaretli kapıyı açar.' },
   mavi_anahtar: { name: 'Mavi Anahtar', desc: 'Mavi işaretli kapıyı açar.' },
   ana_anahtar: { name: 'Ana Kapı Anahtarı', desc: 'Ana kapıdaki asma kilidi açar.' },
@@ -547,10 +550,10 @@ const SPOTS = {
   tornavida: [[0, 10.8, 0.81, 3.0]],
   kirmizi_anahtar: [[1, 8.0, LH + 0.81, 16.0], [0, 4.5, 0.91, 12.6], [1, 14.5, LH + 1.01, 22.0]],
   mavi_anahtar: [[0, 40.5, 0.91, 16.5], [0, 33.0, 0.01, 8.0], [1, 2.6, LH + 0.61, 7.4]],
-  silah: [[0, 7.0, 0.81, 28.0]],
-  ana_anahtar: [[1, 36.0, LH + 0.81, 4.2], [1, 40.8, LH + 0.3, 24.0]],
+  silah: [[1, 4.72, LH + 0.01, 5.05]], // Bekçinin yatağının altı
+  ana_anahtar: [[1, 36.0, LH + 0.81, 4.2], [1, 40.8, LH + 0.3, 24.0], [0, 7.0, 0.81, 28.0]],
   sigorta: [[1, 2.4, LH + 0.79, 28.0], [0, 36.0, 0.79, 12.4]],
-  mermi: [[1, 21, LH + 0.81, 14], [1, 2.6, LH + 0.96, 14.0], [1, 4.5, LH + 0.6, 5.2], [1, 38, LH + 0.01, 26], [0, 9, 0.01, 15],
+  mermi: [[1, 21, LH + 0.81, 14], [1, 2.6, LH + 0.96, 14.0], [1, 4.0, LH + 0.64, 4.0], [1, 38, LH + 0.01, 26], [0, 9, 0.01, 15],
     [0, 39, 0.01, 25], [0, 15, 1.01, 9], [0, 34, 0.01, 16], [1, 32, LH + 0.01, 8], [0, 10, 0.01, 32],
     [1, 10.5, LH + 0.91, 32.5], [1, 18, LH + 0.01, 30], [0, 22, 0.01, 32], [0, 9, 0.01, 7], [1, 40, LH + 0.01, 13]],
 };
@@ -561,7 +564,7 @@ function spawnItem(type, x, y, z, extra = {}) {
   const mesh = itemMesh(type); g.add(mesh);
   const hit = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), hitMat); hit.position.y = 0.08; g.add(hit);
   g.rotation.y = Math.random() * Math.PI * 2;
-  const it = { kind: 'item', type, group: g, count: extra.count || 0, taken: false };
+  const it = { kind: 'item', type, group: g, count: extra.count || 0, taken: false, underBed: !!extra.underBed };
   tagRef(g, it); world.add(g); interactables.push(g); items.push(it);
   return it;
 }
@@ -575,7 +578,7 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.fl
 function placeItems() {
   for (const it of [...items]) removeItem(it);
   for (const type of ['tornavida', 'kirmizi_anahtar', 'mavi_anahtar', 'silah', 'ana_anahtar', 'sigorta']) {
-    const [, x, y, z] = pick(SPOTS[type]); spawnItem(type, x, y, z);
+    const [, x, y, z] = pick(SPOTS[type]); spawnItem(type, x, y, z, { underBed: type === 'silah' });
   }
   shuffle([...SPOTS.mermi]).slice(0, 9).forEach(([, x, y, z]) => spawnItem('mermi', x, y, z, { count: 3 }));
 }
@@ -584,40 +587,61 @@ function placeItems() {
 // --- Bekçi ---
 function makeWarden() {
   const g = new THREE.Group();
-  const coat = M({ color: 0x1c1712 }), skin = M({ color: 0x8a8a78 }), pants = M({ color: 0x141414 });
+  const coat = M({ map: clothTexture('#1e1a14', 'rgba(60,50,30,.35)', 2) });
+  const apron = M({ map: clothTexture('#3a2a1a', 'rgba(20,10,5,.4)', 9) });
+  const skin = M({ color: 0x8f8670 }), pants = M({ map: clothTexture('#161412', 'rgba(50,40,30,.3)') });
   const body = new THREE.Group(); g.add(body);
   const legs = [];
   for (const s of [-1, 1]) {
     const hip = new THREE.Group(); hip.position.set(s * 0.13, 0.95, 0);
     hip.add(box(0.17, 0.95, 0.19, pants, 0, -0.47, 0));
-    hip.add(box(0.19, 0.1, 0.3, mat.black, 0, -0.92, 0.05));
+    hip.add(box(0.2, 0.12, 0.32, M({ color: 0x1a120c }), 0, -0.91, 0.05));
     body.add(hip); legs.push(hip);
   }
-  body.add(box(0.62, 1.0, 0.36, coat, 0, 1.45, 0));
-  const skirt = cyl(0.33, 0.42, 0.55, coat, 0, 0.95, 0, 10); body.add(skirt);
+  // kambur gövde, uzun palto ve kanlı deri önlük
+  const torso = new THREE.Group(); torso.position.y = 0.95; torso.rotation.x = 0.18; body.add(torso);
+  torso.add(box(0.6, 1.0, 0.36, coat, 0, 0.5, 0));
+  torso.add(box(0.5, 0.95, 0.03, apron, 0, 0.35, 0.195));
+  torso.add(box(0.62, 0.12, 0.38, M({ color: 0x120e0a }), 0, 0.98, 0));
+  const skirt = cyl(0.32, 0.43, 0.6, coat, 0, 0.92, 0, 12); body.add(skirt);
   const arms = [];
   for (const s of [-1, 1]) {
-    const sh = new THREE.Group(); sh.position.set(s * 0.39, 1.88, 0);
-    sh.add(box(0.14, 0.85, 0.15, coat, 0, -0.42, 0));
-    sh.add(box(0.11, 0.16, 0.12, skin, 0, -0.92, 0));
-    body.add(sh); arms.push(sh);
+    const sh = new THREE.Group(); sh.position.set(s * 0.38, 0.9, 0.02); torso.add(sh);
+    sh.add(box(0.14, 0.62, 0.15, coat, 0, -0.3, 0));
+    const fore = box(0.1, 0.4, 0.1, skin, 0, -0.78, 0); sh.add(fore);
+    const hand = box(0.1, 0.12, 0.05, skin, 0, -1.03, 0.02); sh.add(hand);
+    for (let f = 0; f < 4; f++) { const fg = cyl(0.011, 0.008, 0.16, skin, -0.035 + f * 0.023, -1.15, 0.03, 5); fg.rotation.x = 0.25; sh.add(fg); }
+    arms.push(sh);
   }
-  const club = cyl(0.035, 0.05, 0.8, M({ color: 0x3a2412 }), 0, -1.15, 0.2, 8); club.rotation.x = 0.5; arms[1].add(club);
-  const neck = box(0.12, 0.12, 0.12, skin, 0, 2.0, 0); body.add(neck);
-  const head = new THREE.Group(); head.position.set(0, 2.17, 0); body.add(head);
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), skin); skull.scale.set(0.95, 1.25, 1); head.add(skull);
-  head.add(box(0.26, 0.04, 0.2, mat.black, 0, 0.17, 0.02));
-  head.add(box(0.32, 0.03, 0.34, mat.black, 0, 0.15, 0.03));
-  const eyeM = new THREE.MeshBasicMaterial({ color: 0xff2a10 });
+  // çivili sopa
+  const club = new THREE.Group(); club.position.set(0, -1.08, 0.1); club.rotation.x = 1.2; arms[1].add(club);
+  club.add(cyl(0.03, 0.055, 0.85, M({ color: 0x3a2412 }), 0, 0.35, 0, 8));
+  for (let i = 0; i < 8; i++) { const n = cyl(0.006, 0.006, 0.12, mat.metal, 0, 0.5 + (i % 4) * 0.08, 0, 4); n.rotation.z = Math.PI / 2; n.rotation.y = i * 0.8; club.add(n); }
+  club.add(box(0.06, 0.12, 0.06, M({ color: 0x5a0000 }), 0, 0.72, 0.02));
+  const neck = cyl(0.06, 0.075, 0.18, skin, 0, 1.06, 0.06, 8); torso.add(neck);
+  // KAFA: şekillendirilmiş geometri + boyanmış yüz
+  const head = new THREE.Group(); head.position.set(0, 1.27, 0.1); torso.add(head);
+  const hg = headGeometry(WARDEN_BUMPS);
+  const skull = new THREE.Mesh(hg, M({ map: wardenFaceTexture(), color: 0xa89a86 }));
+  const sc = new THREE.Group(); sc.scale.set(0.16, 0.2, 0.17); head.add(sc); sc.add(skull);
   for (const s of [-1, 1]) {
-    head.add(box(0.07, 0.04, 0.02, mat.black, s * 0.065, 0.03, 0.155));
-    const e = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), eyeM); e.position.set(s * 0.065, 0.03, 0.165); head.add(e);
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), skin); ear.scale.set(0.12, 0.32, 0.22); ear.position.set(s * 1.0, 0.02, -0.05); sc.add(ear);
+    const p = hg.userData.surface(s * 0.36, 0.13, 0.92).multiplyScalar(0.97);
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2a10 })); e.position.copy(p); sc.add(e);
   }
-  head.add(box(0.12, 0.025, 0.02, M({ color: 0x200505 }), 0, -0.1, 0.16));
-  const eyeLight = new THREE.PointLight(0xff2010, 0.6, 2.5, 2); eyeLight.position.set(0, 0.03, 0.3); head.add(eyeLight);
-  return { group: g, body, legs, arms, head };
+  // açılabilen çene: ağız boşluğu + sivri dişler
+  const mp = hg.userData.surface(0, -0.42, 0.9);
+  const mouth = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0x0a0000 }));
+  mouth.scale.set(0.3, 0.07, 0.1); mouth.position.copy(mp).multiplyScalar(0.97); sc.add(mouth);
+  const toothM = M({ color: 0xb8a468, emissive: 0x151005 });
+  const upper = new THREE.Group(), lower = new THREE.Group(); upper.position.copy(mp); lower.position.copy(mp); sc.add(upper); sc.add(lower);
+  for (let i = -3; i <= 3; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12 + Math.random() * 0.05, 5), toothM); t.rotation.x = Math.PI; t.position.set(i * 0.075, 0.02, -0.02 - Math.abs(i) * 0.012); upper.add(t); }
+  for (let i = -2; i <= 2; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 5), toothM); t.position.set(i * 0.08 + 0.03, -0.03, -0.02 - Math.abs(i) * 0.012); lower.add(t); }
+  const eyeLight = new THREE.PointLight(0xff2010, 0.8, 2.5, 2); eyeLight.position.set(0, 0.03, 0.3); head.add(eyeLight);
+  return { group: g, body, torso, legs, arms, head, jaw: { mouth, lower } };
 }
 const warden = makeWarden(); scene.add(warden.group);
+function setJaw(open) { warden.jaw.mouth.scale.y = 0.07 + open * 0.16; warden.jaw.lower.position.y = warden.jaw.mouth.position.y - open * 0.22; }
 const enemy = {
   pos: new THREE.Vector3(), y: 0, yaw: 0, state: 'patrol', path: [], stun: 0, wait: 0, repath: 0,
   lastSeen: -99, lastKnown: new THREE.Vector3(), investigateT: 0, stepT: 0, anim: 0, growlCd: 0, speedMul: 1,
@@ -625,18 +649,26 @@ const enemy = {
 
 // --- Köpek: Karabaş ---
 function makeDog() {
-  const g = new THREE.Group(); const fur = M({ color: 0x0e0b0a });
-  g.add(box(0.32, 0.3, 0.8, fur, 0, 0.5, 0));
-  const head = new THREE.Group(); head.position.set(0, 0.68, 0.45); g.add(head);
+  const g = new THREE.Group(); const fur = M({ map: furTexture() });
+  const body = cyl(0.17, 0.15, 0.8, fur, 0, 0.5, 0, 10); body.rotation.x = Math.PI / 2; g.add(body);
+  g.add(box(0.36, 0.34, 0.3, fur, 0, 0.55, 0.28));
+  const head = new THREE.Group(); head.position.set(0, 0.7, 0.48); g.add(head);
   head.add(box(0.24, 0.22, 0.26, fur));
-  head.add(box(0.14, 0.12, 0.18, fur, 0, -0.04, 0.18));
-  head.add(box(0.05, 0.04, 0.03, mat.black, 0, -0.01, 0.28));
+  head.add(box(0.15, 0.11, 0.2, fur, 0, -0.05, 0.19));
+  head.add(box(0.06, 0.045, 0.03, mat.black, 0, 0, 0.3));
+  // çekilmiş dudaklar ve dişler
+  head.add(box(0.13, 0.03, 0.16, M({ color: 0x5a1010 }), 0, -0.1, 0.2));
+  const tooth = M({ color: 0xe8e0c8, emissive: 0x202018 });
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
+    const t = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.045, 4), tooth); t.rotation.x = Math.PI; t.position.set(s * (0.04 + k * 0.012), -0.11, 0.27 - k * 0.04); head.add(t);
+  }
+  const eyeM = new THREE.MeshBasicMaterial({ color: 0xff3010 });
   for (const s of [-1, 1]) {
     const ear = box(0.06, 0.12, 0.04, fur, s * 0.08, 0.15, -0.03); ear.rotation.z = s * 0.3; head.add(ear);
-    const e = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffd010 })); e.position.set(s * 0.06, 0.04, 0.13); head.add(e);
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 6), eyeM); e.position.set(s * 0.065, 0.04, 0.13); head.add(e);
   }
   const legs = [];
-  for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { const l = box(0.08, 0.38, 0.08, fur, sx * 0.11, 0.19, sz * 0.3); g.add(l); legs.push(l); }
+  for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { const l = box(0.08, 0.4, 0.08, fur, sx * 0.11, 0.2, sz * 0.3); g.add(l); legs.push(l); }
   const tail = box(0.04, 0.04, 0.3, fur, 0, 0.62, -0.5); tail.rotation.x = 0.6; g.add(tail);
   return { group: g, head, legs, tail };
 }
@@ -648,17 +680,29 @@ const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1, 4), mat.m
 // --- Soluk Kız (bodrumdaki hayalet) ---
 function makeGhost() {
   const g = new THREE.Group();
-  const gm = new THREE.MeshBasicMaterial({ color: 0xcfd6d8, transparent: true, opacity: 0.75, fog: true });
-  const hair = new THREE.MeshBasicMaterial({ color: 0x050505, transparent: true, opacity: 0.9 });
-  const dress = new THREE.Mesh(new THREE.ConeGeometry(0.38, 1.15, 12, 1, true), gm); dress.position.y = 0.6; g.add(dress);
-  g.add(box(0.28, 0.4, 0.18, gm, 0, 1.25, 0));
-  for (const s of [-1, 1]) { const a = box(0.06, 0.55, 0.06, gm, s * 0.2, 1.05, 0.05); a.rotation.z = s * 0.1; g.add(a); }
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), gm); head.position.y = 1.58; g.add(head);
-  g.add(box(0.3, 0.75, 0.08, hair, 0, 1.3, -0.1));
-  g.add(box(0.27, 0.5, 0.04, hair, 0, 1.42, 0.13));
-  g.add(box(0.06, 0.06, 0.01, new THREE.MeshBasicMaterial({ color: 0x000000 }), 0, 1.6, 0.14));
+  const mats = [];
+  const T = (o) => { const m = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.8, ...o }); mats.push(m); return m; };
+  const dressM = T({ map: clothTexture('#b8bcb8', 'rgba(70,60,50,.35)', 6), side: THREE.DoubleSide });
+  const skinM = T({ color: 0xc8d0d2 }), hairM = T({ color: 0x050505 });
+  const dress = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.4, 1.2, 14, 1, true), dressM); dress.position.y = 0.62; g.add(dress);
+  // yırtık etek uçları
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; const r = box(0.12, 0.18 + Math.random() * 0.2, 0.01, dressM, Math.sin(a) * 0.38, 0.02, Math.cos(a) * 0.38); r.rotation.y = a; g.add(r); }
+  g.add(box(0.26, 0.38, 0.16, dressM, 0, 1.3, 0));
+  for (const s of [-1, 1]) {
+    const arm = new THREE.Group(); arm.position.set(s * 0.17, 1.45, 0.02); arm.rotation.x = -0.25; g.add(arm);
+    arm.add(box(0.05, 0.62, 0.05, skinM, 0, -0.31, 0));
+    for (let f = 0; f < 4; f++) arm.add(box(0.008, 0.11, 0.008, skinM, -0.015 + f * 0.01, -0.67, 0));
+  }
+  const hg = headGeometry(GHOST_BUMPS, 44);
+  const head = new THREE.Mesh(hg, T({ map: ghostFaceTexture() }));
+  head.scale.set(0.12, 0.15, 0.125); head.position.set(0, 1.62, 0.02); head.rotation.z = 0.22; g.add(head);
+  // sırtına ve yüzünün yanlarına dökülen uzun saç tutamları
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * Math.PI * 1.7 + Math.PI * 0.65; const len = 0.5 + Math.random() * 0.45;
+    const st = box(0.03, len, 0.012, hairM, Math.sin(a) * 0.13, 1.72 - len / 2, Math.cos(a) * 0.12); st.rotation.y = a; g.add(st);
+  }
   g.visible = false;
-  return { group: g, mat: gm };
+  return { group: g, mats, head, setOpacity(o) { for (const m of mats) m.opacity = o; } };
 }
 const ghostM = makeGhost(); scene.add(ghostM.group);
 const ghost = { active: false, t: 20, life: 0, lookT: 0, pos: new THREE.Vector3() };
@@ -818,8 +862,39 @@ function makeNoise(pos, radius) {
   if (d < radius && enemy.state !== 'chase') {
     enemy.state = 'investigate'; enemy.investigateT = 4;
     setEnemyPath(pos.x, pos.y ?? 0, pos.z);
-    if (enemy.growlCd <= 0) { sfx.growl({ ...spatial(new THREE.Vector3(enemy.pos.x, enemy.y + 2, enemy.pos.z), 30) }); enemy.growlCd = 6; }
+    if (enemy.growlCd <= 0) { sfx.growl({ ...spatial(new THREE.Vector3(enemy.pos.x, enemy.y + 2, enemy.pos.z), 30) }); enemy.growlCd = 6; wardenSay('hear'); }
   }
+}
+
+// =================== SESLENDİRME ===================
+// Tarayıcının konuşma sentezi, çok kalın/ince ve yavaş ayarlanarak karakterlere ses verir.
+const WLINES = {
+  spot: ['Seni görüyorum!', 'Buradasın demek!', 'Kaçamazsın!', 'Hücrene dönme vakti!'],
+  hear: ['Kim var orada?', 'Bir ses duydum…', 'Neredesin?', 'Saklanma benden…'],
+  idle: ['Bu ev benim…', 'Kimse kaçamaz…', 'Sessizlik…', 'Kapılar kilitli…'],
+  caught: ['Yakaladım seni!', 'Seni buldum!'],
+  wake: ['Bunu ödeyeceksin!', 'Seni parçalayacağım!'],
+};
+const GLINES = ['Bana bak…', 'Benimle oyna…', 'Burada yalnızım…', 'Neden kaçıyorsun?'];
+let trVoice = null, voiceCd = 0;
+const canSpeak = 'speechSynthesis' in window;
+function pickVoice() { try { trVoice = speechSynthesis.getVoices().find(v => /^tr/i.test(v.lang)) || null; } catch { } }
+if (canSpeak) { pickVoice(); try { speechSynthesis.onvoiceschanged = pickVoice; } catch { } }
+function say(text, { pitch = 0.05, rate = 0.7, vol = 1 } = {}) {
+  if (!canSpeak || sfx.muted || vol < 0.06) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'tr-TR'; if (trVoice) u.voice = trVoice;
+    u.pitch = pitch; u.rate = rate; u.volume = Math.min(1, vol); speechSynthesis.speak(u);
+  } catch { }
+}
+function shutUp() { if (canSpeak) try { speechSynthesis.cancel(); } catch { } }
+function wardenSay(kind, force = false) {
+  if (voiceCd > 0 && !force) return;
+  const sp = spatial(new THREE.Vector3(enemy.pos.x, enemy.y + 2, enemy.pos.z), 30);
+  if (!force && sp.vol < 0.06) return;
+  say(pick(WLINES[kind]), { pitch: 0.01, rate: kind === 'spot' || kind === 'caught' ? 0.85 : 0.62, vol: force ? 1 : 0.35 + sp.vol * 0.65 });
+  voiceCd = 6 + Math.random() * 5;
 }
 
 // =================== ARAYÜZ ===================
@@ -913,6 +988,7 @@ function promptFor(t) {
   const key = isTouch ? 'EL' : 'E';
   if (t.kind === 'item') {
     if (t.type === 'mermi') return ammo >= MAX_AMMO ? 'Çanta mermi ile dolu (25/25)' : `[${key}] Mermi kutusunu al (+${t.count})`;
+    if (t.underBed && !player.crouch) return `Yatağın altında bir şey parlıyor…\nAlmak için eğil (${isTouch ? 'EĞİL' : 'C'})`;
     return `[${key}] ${ITEM[t.type].name} al`;
   }
   if (t.kind === 'hide') return `[${key}] Dolaba saklan`;
@@ -946,7 +1022,7 @@ function setDoor(d, open, byEnemy = false) {
 }
 function interact(t) {
   if (!t) return;
-  if (t.kind === 'item') return pickup(t);
+  if (t.kind === 'item') { if (t.underBed && !player.crouch) { toast('Yatağın altına uzanmak için eğil.'); return; } return pickup(t); }
   if (t.kind === 'hide') return hide(t);
   if (t.kind === 'fuse') {
     if (fuseBox.powered) return;
@@ -1121,7 +1197,16 @@ function showScreen(id) {
   for (const s of document.querySelectorAll('.screen')) s.classList.add('hidden');
   if (id) $(id).classList.remove('hidden');
 }
+function goLandscape() {
+  if (!isTouch) return;
+  try {
+    const lock = () => { try { const r = screen.orientation?.lock?.('landscape'); if (r && r.catch) r.catch(() => {}); } catch { } };
+    const el = document.documentElement, r = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : null;
+    if (r && r.then) r.then(lock).catch(lock); else lock();
+  } catch { }
+}
 function startPlay() {
+  goLandscape();
   sfx.init(); sfx.startAmbient();
   state = 'play'; showScreen(null);
   $('hud').classList.remove('hidden');
@@ -1131,13 +1216,13 @@ function startPlay() {
 function lockPointer() { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch { } }
 function pauseGame() {
   if (state !== 'play') return;
-  state = 'paused'; showScreen('pause'); keys.use = false;
+  state = 'paused'; showScreen('pause'); keys.use = false; shutUp();
   if (document.pointerLockElement) document.exitPointerLock();
 }
 function caught() {
   if (state !== 'play') return;
   if (player.hidden) { $('hideOverlay').classList.add('hidden'); player.hidden = null; }
-  state = 'caught'; caughtT = 0; sfx.jumpscare();
+  state = 'caught'; caughtT = 0; sfx.jumpscare(); setTimeout(() => wardenSay('caught', true), 250);
   $('flashW').style.transition = 'none'; $('flashW').style.background = '#a00'; $('flashW').style.opacity = 0.5;
   setTimeout(() => { $('flashW').style.transition = 'opacity .6s'; $('flashW').style.opacity = 0; }, 80);
 }
@@ -1196,7 +1281,7 @@ function updatePlayer(dt) {
   const gy = groundY(p.x, p.z, player.y);
   player.y += (gy - player.y) * Math.min(1, dt * 15);
   const moved = Math.hypot(mx, mz) / dt;
-  const targetEye = player.crouch ? 1.0 : 1.6;
+  const targetEye = player.crouch ? 0.75 : 1.6;
   player.eye += (targetEye - player.eye) * Math.min(1, dt * 10);
   if (moved > 0.3) {
     player.bob += dt * (running ? 13 : 8.5);
@@ -1224,7 +1309,14 @@ function updateDoors(dt) {
   }
 }
 function updateEnemy(dt) {
-  enemy.growlCd -= dt;
+  enemy.growlCd -= dt; voiceCd -= dt;
+  enemy.breathT = (enemy.breathT ?? 3) - dt;
+  if (enemy.stun <= 0 && enemy.breathT <= 0) {
+    enemy.breathT = 2.6 + Math.random() * 1.5;
+    const bsp = spatial(new THREE.Vector3(enemy.pos.x, enemy.y + 2, enemy.pos.z), 14);
+    if (bsp.vol > 0.02) sfx.breath(bsp);
+    if (enemy.state === 'patrol' && Math.random() < 0.25) wardenSay('idle');
+  }
   const g = warden.group;
   if (enemy.stun > 0) {
     enemy.stun -= dt;
@@ -1233,7 +1325,7 @@ function updateEnemy(dt) {
     if (enemy.stun <= 0) {
       warden.body.position.y = 0; enemy.state = 'investigate'; enemy.investigateT = 3;
       setEnemyPath(player.pos.x, player.y, player.pos.z);
-      sfx.growl(spatial(new THREE.Vector3(enemy.pos.x, enemy.y + 1, enemy.pos.z), 35));
+      sfx.roar(spatial(new THREE.Vector3(enemy.pos.x, enemy.y + 1, enemy.pos.z), 35)); wardenSay('wake');
     }
     g.position.set(enemy.pos.x, enemy.y, enemy.pos.z); g.rotation.y = enemy.yaw;
     return;
@@ -1241,7 +1333,7 @@ function updateEnemy(dt) {
   warden.body.rotation.x += (0 - warden.body.rotation.x) * Math.min(1, dt * 4);
   const sees = state === 'play' && enemyCanSee();
   if (sees) {
-    if (enemy.state !== 'chase') { sfx.growl(spatial(new THREE.Vector3(enemy.pos.x, enemy.y + 2, enemy.pos.z), 30)); enemy.growlCd = 5; }
+    if (enemy.state !== 'chase') { sfx.roar(spatial(new THREE.Vector3(enemy.pos.x, enemy.y + 2, enemy.pos.z), 34)); sfx.stinger(); enemy.growlCd = 5; wardenSay('spot', true); }
     enemy.state = 'chase'; enemy.lastSeen = gameTime;
     enemy.lastKnown.set(player.pos.x, player.y, player.pos.z);
   }
@@ -1304,6 +1396,7 @@ function updateEnemy(dt) {
   warden.arms[0].rotation.x = -sw * 0.8; warden.arms[1].rotation.x = enemy.state === 'chase' ? -1.2 : sw * 0.8;
   warden.body.position.y = Math.abs(Math.cos(enemy.anim)) * 0.04;
   warden.head.rotation.y = enemy.state === 'investigate' && !enemy.path.length ? Math.sin(gameTime * 2) * 0.6 : 0;
+  setJaw(enemy.state === 'chase' ? 0.5 + Math.sin(gameTime * 9) * 0.3 : 0.08);
   g.position.set(enemy.pos.x, enemy.y, enemy.pos.z); g.rotation.y = enemy.yaw;
   // Yakalama
   if (state === 'play') {
@@ -1339,7 +1432,7 @@ function updateDog(dt) {
   if (see) {
     tx = player.pos.x; tz = player.pos.z;
     dog.barkT -= dt;
-    if (dog.barkT <= 0) { dog.barkT = 1.3; sfx.bark(spatial(new THREE.Vector3(dog.pos.x, dog.pos.y + 0.6, dog.pos.z), 30)); makeNoise(new THREE.Vector3(player.pos.x, player.y, player.pos.z), 32); }
+    if (dog.barkT <= 0) { if (Math.random() < 0.35) sfx.dogGrowl(spatial(new THREE.Vector3(dog.pos.x, dog.pos.y + 0.6, dog.pos.z), 20)); dog.barkT = 1.3; sfx.bark(spatial(new THREE.Vector3(dog.pos.x, dog.pos.y + 0.6, dog.pos.z), 30)); makeNoise(new THREE.Vector3(player.pos.x, player.y, player.pos.z), 32); }
   } else dog.barkT = 0.3;
   // zincir sınırı
   let dx = tx - DOG_HOME.x, dz = tz - DOG_HOME.z; const dl = Math.hypot(dx, dz);
@@ -1386,7 +1479,8 @@ function updateGhost(dt) {
       if (!losClear(new THREE.Vector3(gp.x, 1.5, gp.z), camera.position)) continue;
       ghost.pos.copy(gp); ghost.active = true; ghost.life = 9; ghost.lookT = 0;
       ghostM.group.visible = true; ghostM.group.position.copy(gp);
-      sfx.whisper(spatial(new THREE.Vector3(gp.x, 1.5, gp.z), 18));
+      const gsp = spatial(new THREE.Vector3(gp.x, 1.5, gp.z), 18); sfx.whisper(gsp); if (Math.random() < 0.5) sfx.giggle(gsp); else sfx.sob(gsp);
+      say(pick(GLINES), { pitch: 2, rate: 0.5, vol: 0.5 });
       break;
     }
     if (!ghost.active) ghost.t = 3;
@@ -1396,7 +1490,7 @@ function updateGhost(dt) {
   const g = ghostM.group;
   g.rotation.y = Math.atan2(camera.position.x - ghost.pos.x, camera.position.z - ghost.pos.z);
   g.position.y = ghost.pos.y + Math.sin(gameTime * 2) * 0.05;
-  ghostM.mat.opacity = 0.45 + Math.random() * 0.35;
+  ghostM.setOpacity(0.55 + Math.random() * 0.35);
   // yavaşça yaklaşır
   const dx = player.pos.x - ghost.pos.x, dz = player.pos.z - ghost.pos.z, dd = Math.hypot(dx, dz);
   if (dd > 1.2) { ghost.pos.x += dx / dd * 0.35 * dt; ghost.pos.z += dz / dd * 0.35 * dt; g.position.x = ghost.pos.x; g.position.z = ghost.pos.z; }
@@ -1448,6 +1542,8 @@ const clock = new THREE.Clock();
 function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clock.getDelta(), 0.05);
+  const portrait = isTouch && innerHeight > innerWidth;
+  if (state === 'play' && portrait) { renderer.render(scene, camera); return; }
   if (state === 'play') {
     gameTime += dt; fireCd -= dt;
     updatePlayer(dt);
@@ -1472,11 +1568,11 @@ function loop() {
     caughtT += dt;
     // korkutma: Bekçi yüzüne yaklaşır
     const dir = new THREE.Vector3(); camera.getWorldDirection(dir); dir.y = 0; dir.normalize();
-    const d = Math.max(0.55, 1.2 - caughtT * 2);
-    warden.group.position.set(camera.position.x + dir.x * d, camera.position.y - 2.15, camera.position.z + dir.z * d);
+    const d = Math.max(0.62, 1.3 - caughtT * 2);
+    warden.group.position.set(camera.position.x + dir.x * d, camera.position.y - 2.25, camera.position.z + dir.z * d);
     warden.group.rotation.y = Math.atan2(-dir.x, -dir.z);
     warden.arms[0].rotation.x = warden.arms[1].rotation.x = -1.6;
-    warden.body.rotation.x = 0; warden.body.position.y = 0;
+    warden.body.rotation.x = 0; warden.body.position.y = 0; setJaw(Math.min(1, caughtT * 3)); warden.head.rotation.z = Math.sin(caughtT * 30) * 0.08;
     camera.rotation.set(0.05 + (Math.random() - 0.5) * 0.06, yaw + (Math.random() - 0.5) * 0.06, 0, 'YXZ');
     if (caughtT > 1.5) $('fade').style.opacity = 1;
     if (caughtT > 2.6) afterCaught();
@@ -1621,7 +1717,7 @@ $('btnAgain').addEventListener('click', () => newGame());
 $('btnPause').addEventListener('click', pauseGame);
 $('btnBag').addEventListener('click', openBag);
 function toMenu() {
-  state = 'menu'; sfx.stopAmbient(); $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); $('fade').style.opacity = 0;
+  state = 'menu'; sfx.stopAmbient(); shutUp(); $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); $('fade').style.opacity = 0;
   showScreen('menu'); refreshGold();
 }
 for (const b of document.querySelectorAll('[data-diff]')) b.addEventListener('click', () => { diff = b.dataset.diff; save.difficulty = diff; Shop.save(save); refreshDiff(); sfx.init(); sfx.ui(); });
@@ -1635,4 +1731,4 @@ resetDay();
 loop();
 
 // Test/geliştirme için küçük bir kapı (oyunu etkilemez)
-window.__kafes = { get state() { return state; }, bfs, allNodes, nodeOfPos, nodePos, fuseBox, get selected() { return selected; }, player, enemy, doors, items, inv, newGame, get ammo() { return ammo; }, setView(x, y, z, yw, pt) { player.pos.set(x, 0, z); player.y = y; yaw = yw; pitch = pt || 0; } };
+window.__kafes = { get state() { return state; }, set state(v) { state = v; }, warden, setJaw, ghostM, bfs, allNodes, nodeOfPos, nodePos, fuseBox, get selected() { return selected; }, player, enemy, doors, items, get inv() { return inv; }, newGame, get ammo() { return ammo; }, setView(x, y, z, yw, pt) { player.pos.set(x, 0, z); player.y = y; yaw = yw; pitch = pt || 0; } };

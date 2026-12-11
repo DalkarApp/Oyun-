@@ -68,6 +68,56 @@ export class Sound {
     o.start(t); o.stop(t + dur + 0.05);
   }
 
+
+  // ---- Ses sentezi: bozuk, hırıltılı "ses telleri" (formant filtreleri + distorsiyon) ----
+  _shaper(k) {
+    const n = 1024, c = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = i * 2 / n - 1; c[i] = (3 + k) * x * 20 * Math.PI / 180 / (Math.PI + k * Math.abs(x)); }
+    const s = this.ctx.createWaveShaper(); s.curve = c; s.oversample = '2x'; return s;
+  }
+  voice({ f0 = 120, f1 = null, dur = 1, formants = [700, 1100, 2600], vol = 0.4, pan = 0, dist = 0, vib = 0, attack = 0.05, delay = 0, rough = 0.06, breath = 0.35 } = {}) {
+    if (!this.ctx || vol < 0.003) return;
+    const ctx = this.ctx, t = this.t + delay, end = t + dur + 0.05;
+    const o = ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const j = ctx.createOscillator(); j.type = 'square'; j.frequency.value = 17 + Math.random() * 12;
+    const jg = ctx.createGain(); jg.gain.value = f0 * rough; j.connect(jg); jg.connect(o.frequency);
+    if (vib) { const l = ctx.createOscillator(); l.frequency.value = 6; const lg = ctx.createGain(); lg.gain.value = vib; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(end); }
+    const n = ctx.createBufferSource(); n.buffer = this.noiseBuf; n.loop = true;
+    const ng = ctx.createGain(); ng.gain.value = breath; n.connect(ng);
+    const src = ctx.createGain(); o.connect(src); ng.connect(src);
+    const sum = ctx.createGain();
+    formants.forEach((f, i) => { const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 6; const g = ctx.createGain(); g.gain.value = [1, 0.7, 0.35, 0.2][i] ?? 0.2; src.connect(bp); bp.connect(g); g.connect(sum); });
+    let node = sum; if (dist) { const sh = this._shaper(dist); sum.connect(sh); node = sh; }
+    const env = ctx.createGain(); node.connect(env); env.connect(this._out(1, pan));
+    this._env(env.gain, t, attack, vol * 2.5, dur);
+    o.start(t); j.start(t); n.start(t, Math.random()); o.stop(end); j.stop(end); n.stop(end);
+  }
+  roar(o = {}) {
+    const v = o.vol ?? 1;
+    this.voice({ f0: 105, f1: 62, dur: 1.6, formants: [680, 1080, 2500], vol: 0.55 * v, pan: o.pan, dist: 80, attack: 0.06, rough: 0.12 });
+    this.voice({ f0: 52, f1: 40, dur: 1.5, formants: [400, 800], vol: 0.4 * v, pan: o.pan, dist: 40, attack: 0.1 });
+    this.burst({ dur: 1.4, freq: 500, vol: 0.3 * v, pan: o.pan, attack: 0.1 });
+  }
+  breath(o = {}) {
+    const v = o.vol ?? 1;
+    this.burst({ dur: 1.1, type: 'bandpass', freq: 1100, q: 0.9, vol: 0.13 * v, pan: o.pan, attack: 0.6 });
+    this.voice({ f0: 68, f1: 55, dur: 1.3, formants: [520, 1400], vol: 0.12 * v, pan: o.pan, dist: 20, attack: 0.25, delay: 1.15, rough: 0.15, breath: 0.8 });
+  }
+  giggle(o = {}) {
+    const v = o.vol ?? 1;
+    for (let i = 0; i < 6; i++) this.voice({ f0: 640 - i * 25, f1: 560 - i * 25, dur: 0.11, formants: [380, 2300, 3100], vol: 0.18 * v, pan: o.pan, attack: 0.01, delay: i * 0.15, rough: 0.01, breath: 0.2 });
+  }
+  sob(o = {}) {
+    const v = o.vol ?? 1;
+    for (let i = 0; i < 3; i++) this.voice({ f0: 470 - i * 20, f1: 360, dur: 0.6, formants: [450, 1700, 2800], vol: 0.13 * v, pan: o.pan, attack: 0.05, delay: i * 0.75, vib: 25, rough: 0.02, breath: 0.6 });
+  }
+  stinger() {
+    for (const f of [55, 58.3, 82.4, 87.3, 116.5, 123.5]) this.tone({ type: 'sawtooth', f0: f, dur: 2.6, vol: 0.09, attack: 0.02, filter: { type: 'lowpass', freq: 1500 } });
+    this.burst({ dur: 1.6, type: 'highpass', freq: 2200, vol: 0.3, attack: 0.02 });
+    this.tone({ f0: 32, dur: 2.4, vol: 0.5 });
+  }
+
   // ---- Oyun sesleri ----
   step(o = {}) { this.burst({ dur: 0.09, freq: 420 + Math.random() * 250, vol: 0.16 * (o.vol ?? 1), pan: o.pan }); }
   enemyStep(o = {}) {
@@ -146,19 +196,23 @@ export class Sound {
     this.tone({ f0: 52, f1: 38, dur: 0.14, vol: 0.5 * i, delay: 0.22 });
   }
   jumpscare() {
+    this.roar({ vol: 1.4 }); this.stinger();
     for (const f of [310, 437, 523, 701, 839, 990]) this.tone({ type: 'sawtooth', f0: f, f1: f * 0.55, dur: 1.7, vol: 0.16, attack: 0.01 });
     this.burst({ dur: 1.5, type: 'highpass', freq: 1500, vol: 0.7, attack: 0.01 });
     this.tone({ type: 'square', f0: 90, f1: 45, dur: 1.5, vol: 0.3 });
   }
   bark(o = {}) {
     const v = o.vol ?? 1;
+    for (let i = 0; i < 2; i++) this.voice({ f0: 330, f1: 190, dur: 0.14, formants: [850, 1500, 2600], vol: 0.35 * v, pan: o.pan, dist: 50, attack: 0.005, delay: i * 0.2, rough: 0.08 });
     for (let i = 0; i < 2; i++) {
       this.tone({ type: 'square', f0: 560, f1: 240, dur: 0.12, vol: 0.3 * v, pan: o.pan, delay: i * 0.2, filter: { type: 'bandpass', freq: 900, q: 1.5 } });
       this.burst({ dur: 0.1, type: 'bandpass', freq: 1300, vol: 0.25 * v, pan: o.pan, delay: i * 0.2 });
     }
   }
+  dogGrowl(o = {}) { this.voice({ f0: 72, dur: 0.9, formants: [320, 700], vol: 0.3 * (o.vol ?? 1), pan: o.pan, dist: 60, attack: 0.1, rough: 0.2 }); }
   whimper(o = {}) { this.tone({ f0: 950, f1: 520, dur: 0.6, vol: 0.15 * (o.vol ?? 1), pan: o.pan, vib: 30 }); }
   ghostScream() {
+    this.voice({ f0: 980, f1: 1450, dur: 1.5, formants: [950, 1350, 3000], vol: 0.5, dist: 25, vib: 70, attack: 0.02, rough: 0.03 });
     this.tone({ type: 'sawtooth', f0: 1100, f1: 1800, dur: 1.3, vol: 0.22, vib: 60, filter: { type: 'bandpass', freq: 1600, q: 2 } });
     this.tone({ f0: 1650, f1: 2300, dur: 1.2, vol: 0.18, vib: 80 });
     this.burst({ dur: 1.2, type: 'highpass', freq: 3000, vol: 0.4 });
@@ -169,10 +223,11 @@ export class Sound {
   }
   growl(o = {}) {
     const v = o.vol ?? 1;
+    this.voice({ f0: 78, f1: 58, dur: 1.2, formants: [460, 820, 2300], vol: 0.35 * v, pan: o.pan, dist: 60, attack: 0.15, rough: 0.14 });
     this.tone({ type: 'sawtooth', f0: 95, f1: 70, dur: 1.1, vol: 0.4 * v, pan: o.pan, filter: { type: 'lowpass', freq: 500 }, vib: 6 });
     this.burst({ dur: 1.0, freq: 300, vol: 0.25 * v, pan: o.pan, attack: 0.2 });
   }
-  groan(o = {}) { this.tone({ type: 'sawtooth', f0: 140, f1: 55, dur: 1.4, vol: 0.35 * (o.vol ?? 1), pan: o.pan, filter: { type: 'lowpass', freq: 700 } }); }
+  groan(o = {}) { this.voice({ f0: 135, f1: 52, dur: 1.8, formants: [520, 900, 2400], vol: 0.4 * (o.vol ?? 1), pan: o.pan, dist: 40, attack: 0.1, rough: 0.1 }); this.tone({ type: 'sawtooth', f0: 140, f1: 55, dur: 1.4, vol: 0.35 * (o.vol ?? 1), pan: o.pan, filter: { type: 'lowpass', freq: 700 } }); }
   fuseOn() {
     this.burst({ dur: 0.18, type: 'bandpass', freq: 3000, vol: 0.6 });
     this.burst({ dur: 0.1, type: 'bandpass', freq: 4000, vol: 0.4, delay: 0.2 });
