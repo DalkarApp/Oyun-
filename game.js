@@ -1781,8 +1781,16 @@ $('shop').addEventListener('click', async e => {
     $('shopMsg').textContent = ''; sfx.ui(); return;
   }
   const buy = e.target.closest('[data-buy]');
-  if (buy && Shop.owns(save, buy.dataset.buy)) { const on = Shop.toggle(save, buy.dataset.buy); $('shopMsg').textContent = on ? 'Açıldı. Yeni oyunda geçerli olur.' : 'Kapatıldı. Yeni oyunda geçerli olur.'; sfx.ui(); renderShop(); return; }
-  if (buy) { const r = Shop.buyUpgrade(save, buy.dataset.buy); $('shopMsg').textContent = r.msg; if (r.ok) sfx.coin(); else sfx.denied(); renderShop(); return; }
+  if (buy && Shop.owns(save, buy.dataset.buy)) {
+    const id = buy.dataset.buy, on = Shop.toggle(save, id);
+    const live = applyPurchase(id, on);
+    $('shopMsg').textContent = (on ? 'Açıldı.' : 'Kapatıldı.') + (live ? ' ' + live : ''); sfx.ui(); renderShop(); return;
+  }
+  if (buy) {
+    const r = Shop.buyUpgrade(save, buy.dataset.buy);
+    const live = r.ok ? applyPurchase(buy.dataset.buy, true) : '';
+    $('shopMsg').textContent = r.msg + (live ? ' ' + live : ''); if (r.ok) sfx.coin(); else sfx.denied(); renderShop(); return;
+  }
   const pack = e.target.closest('[data-pack]');
   if (pack) {
     const p = Shop.GOLD_PACKS.find(x => x.id === pack.dataset.pack);
@@ -1791,6 +1799,38 @@ $('shop').addEventListener('click', async e => {
     $('shopMsg').textContent = r.msg; if (r.ok) { sfx.coin(); renderShop(); } else sfx.denied();
   }
 });
+// Oyun sürerken alınan/açılan şeyleri hemen uygula (yeni oyunu beklemeden)
+const inGame = () => state === 'paused' || state === 'bag' || state === 'play';
+function giveItem(t) {
+  if (inv.includes(t)) return 'Zaten çantanda.';
+  let i = inv.findIndex((x, k) => k < invSize && !x);
+  if (i < 0) { inv.length = Math.max(inv.length, invSize); i = inv.findIndex((x, k) => k < invSize && !x); }
+  if (i < 0) return 'Çantan dolu! Bir eşya bırakıp yeniden dene.';
+  inv[i] = t; selected = i; updateHand(); renderHotbar();
+  return `${ITEM[t].name} çantana eklendi ve eline alındı.`;
+}
+function applyPurchase(id, on) {
+  if (!inGame()) return 'Yeni oyunda çantanda olacak.';
+  let msg = 'Hemen uygulandı.';
+  switch (id) {
+    case 'ak47': case 'm416':
+      if (on) { msg = giveItem(id); ammo = MAX_AMMO; }
+      else { const i = inv.indexOf(id); if (i >= 0) { inv[i] = null; updateHand(); } msg = 'Silah çantadan çıkarıldı.'; }
+      break;
+    case 'gun_isigi': applyDaylight(on); break;
+    case 'guclu_fener':
+      if (on) { flash.distance = 28; flash.angle = Math.PI / 5; flash.intensity = 60; } else { flash.distance = 20; flash.angle = Math.PI / 6.2; flash.intensity = 40; }
+      break;
+    case 'buyuk_canta':
+      invSize = on ? 8 : 6;
+      if (on) { while (inv.length < 8) inv.push(null); }
+      break;
+    case 'ekstra_gun': maxDays = on ? 6 : 5; break;
+    case 'baslangic_mermi': if (on) ammo = Math.min(MAX_AMMO, ammo + 5); break;
+  }
+  renderHotbar();
+  return msg;
+}
 function openShop(from) { sfx.init(); shopReturn = from; renderShop(); $('shopMsg').textContent = ''; showScreen('shop'); }
 function openBag() {
   if (state !== 'play') return;
