@@ -119,6 +119,109 @@ export function wardenFaceTexture() {
     // sakal kılları, kir
     for (let i = 0; i < 900; i++) { const [x, y] = P((R() - 0.5) * 1.4, -0.45 - R() * 0.45, 0.5 + R() * 0.5); g.fillStyle = 'rgba(60,55,50,.6)'; g.fillRect(x, y, 1.5, 2.5); }
     for (let i = 0; i < 25; i++) blob(g, R() * W, R() * H, 15 + R() * 30, 'rgba(30,25,15,.25)');
+    // yırtık sağ yanak: içeriden dişler ve çene kemiği görünür
+    const [cx, cy] = P(0.42, -0.36, 0.83);
+    g.fillStyle = '#2a0303'; g.beginPath(); g.ellipse(cx, cy, 30, 16, -0.3, 0, 6.3); g.fill();
+    g.strokeStyle = '#6a0808'; g.lineWidth = 4; g.stroke();
+    g.fillStyle = '#c8b480';
+    for (let k = 0; k < 6; k++) { g.fillRect(cx - 22 + k * 8, cy - 7, 5, 7); g.fillRect(cx - 20 + k * 8, cy + 2, 5, 6); }
+    g.strokeStyle = 'rgba(120,0,0,.9)'; g.lineWidth = 2;
+    for (let k = 0; k < 8; k++) walk(g, cx + (R() - .5) * 40, cy + 12, 5, 6, 0.4, Math.PI / 2);
+    // alında açık kafatası
+    const [sx, sy] = P(-0.15, 0.62, 0.77);
+    blob(g, sx, sy, 40, 'rgba(90,0,0,.85)');
+    g.fillStyle = '#d8cfb4'; g.beginPath(); g.ellipse(sx, sy, 22, 15, 0.2, 0, 6.3); g.fill();
+    g.strokeStyle = '#3a2a1a'; g.lineWidth = 1.5; walk(g, sx - 15, sy, 6, 6, 0.8, 0);
+    // burun yerine çürümüş delik
+    const [nx2, ny2] = P(0, -0.13, 1);
+    g.fillStyle = '#0a0000'; g.beginPath(); g.ellipse(nx2, ny2 + 10, 12, 9, 0, 0, 6.3); g.fill();
+    blob(g, nx2, ny2 + 10, 24, 'rgba(70,0,0,.6)');
+  });
+}
+
+// ---------------- BEKÇİNİN KIZI ----------------
+export const DAUGHTER_BUMPS = [
+  [0.34, 0.12, 0.93, 0.15, -0.08], [-0.34, 0.12, 0.93, 0.15, -0.08],
+  [0, -0.05, 1, 0.08, 0.06], [0, -0.42, 0.9, 0.18, -0.03], [0, -0.72, 0.69, 0.2, 0.05],
+  [0.5, -0.15, 0.85, 0.2, 0.05], [-0.5, -0.15, 0.85, 0.2, 0.05],
+];
+export function daughterFaceTexture() {
+  return tex(1024, 512, (g, W, H) => {
+    const P = (x, y, z) => { const [u, v] = dirUV(x, y, z); return [u * W, v * H]; };
+    // porselen bebek teni, kırık ve çatlak
+    g.fillStyle = '#e6dcd2'; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 120; i++) blob(g, R() * W, R() * H, 10 + R() * 40, i % 2 ? 'rgba(200,180,170,.3)' : 'rgba(250,245,240,.3)');
+    for (const s of [-1, 1]) { const [rx, ry] = P(s * 0.55, -0.15, 0.82); blob(g, rx, ry, 30, 'rgba(210,80,90,.45)'); } // boyalı yanaklar
+    g.strokeStyle = 'rgba(30,20,20,.85)'; g.lineWidth = 2;
+    for (let i = 0; i < 9; i++) { const [x, y] = P((R() - .5) * 1.2, 0.2 + R() * 0.6, 0.8); walk(g, x, y, 9, 9, 1.2, R() * 6.28); }
+    // dikilmiş gözler: kalın siyah iplik, kanlı gözyaşı
+    for (const s of [-1, 1]) {
+      const [ex, ey] = P(s * 0.34, 0.12, 0.93);
+      blob(g, ex, ey, 34, 'rgba(60,10,20,.7)');
+      g.strokeStyle = '#120606'; g.lineWidth = 4; g.beginPath(); g.moveTo(ex - 20, ey); g.quadraticCurveTo(ex, ey + 5, ex + 20, ey); g.stroke();
+      g.lineWidth = 3;
+      for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(ex + k * 7 - 2, ey - 10); g.lineTo(ex + k * 7 + 2, ey + 11); g.stroke(); }
+      g.fillStyle = 'rgba(120,0,0,.9)'; g.fillRect(ex - 2, ey + 8, 4, 70 + R() * 40);
+    }
+    // kulaktan kulağa yırtık gülümseme
+    const [mx, my] = P(0, -0.42, 0.9);
+    g.fillStyle = '#1a0000';
+    g.beginPath(); g.moveTo(mx - 90, my - 40); g.quadraticCurveTo(mx, my + 50, mx + 90, my - 40); g.quadraticCurveTo(mx, my + 20, mx - 90, my - 40); g.fill();
+    g.fillStyle = '#e8e0c8';
+    for (let k = -6; k <= 6; k++) { const x = mx + k * 11, y = my + 8 - Math.abs(k) * 4; g.beginPath(); g.moveTo(x - 4, y); g.lineTo(x + 4, y); g.lineTo(x, y + 10); g.fill(); }
+    g.strokeStyle = '#7a0000'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(mx - 90, my - 40); g.quadraticCurveTo(mx, my + 52, mx + 90, my - 40); g.stroke();
+    for (let k = 0; k < 6; k++) { g.fillStyle = 'rgba(110,0,0,.85)'; g.fillRect(mx - 60 + k * 24, my + 20, 3, 25 + R() * 40); }
+    // saç: arka ve tepe siyah, iki yanda örgü
+    g.fillStyle = '#0b0605';
+    for (let x = 0; x < W; x++) {
+      const u = x / W, du = Math.min(Math.abs(u - 0.25), 1 - Math.abs(u - 0.25));
+      g.fillRect(x, 0, 1, du > 0.17 ? H * 0.8 : H * (0.26 + Math.sin(x * 0.3) * 0.015));
+    }
+  });
+}
+
+// ---------------- MEZARCI (çuval maske) ----------------
+export function sackFaceTexture() {
+  return tex(512, 256, (g, W, H) => {
+    const P = (x, y, z) => { const [u, v] = dirUV(x, y, z); return [u * W, v * H]; };
+    g.fillStyle = '#6a5636'; g.fillRect(0, 0, W, H);
+    for (let y = 0; y < H; y += 3) { g.fillStyle = `rgba(0,0,0,${0.12 + R() * 0.1})`; g.fillRect(0, y, W, 1); }
+    for (let x = 0; x < W; x += 3) { g.fillStyle = `rgba(255,230,180,${R() * 0.06})`; g.fillRect(x, 0, 1, H); }
+    for (let i = 0; i < 20; i++) blob(g, R() * W, R() * H, 8 + R() * 25, 'rgba(40,25,10,.4)');
+    for (let i = 0; i < 6; i++) blob(g, R() * W, R() * H * 0.8, 6 + R() * 15, 'rgba(90,0,0,.7)');
+    // düzensiz kesilmiş göz delikleri
+    for (const s of [-1, 1]) {
+      const [ex, ey] = P(s * 0.33, 0.12, 0.93);
+      g.fillStyle = '#000'; g.beginPath();
+      for (let a = 0; a < 6.3; a += 0.5) { const r = 9 + R() * 5; g.lineTo(ex + Math.cos(a) * r * 1.2, ey + Math.sin(a) * r); }
+      g.fill();
+    }
+    // kanla çizilmiş kocaman gülüş ve yırtık ağız deliği
+    const [mx, my] = P(0, -0.38, 0.92);
+    g.strokeStyle = 'rgba(120,0,0,.95)'; g.lineWidth = 7; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(mx - 62, my - 26); g.quadraticCurveTo(mx, my + 34, mx + 62, my - 26); g.stroke();
+    g.fillStyle = '#050100'; g.beginPath();
+    for (let a = 0; a < 6.3; a += 0.4) { const r = 10 + R() * 6; g.lineTo(mx + Math.cos(a) * r * 2.2, my + 4 + Math.sin(a) * r * 0.9); }
+    g.fill();
+    g.fillStyle = '#d8d0b0'; for (let k = -4; k <= 4; k++) { g.beginPath(); g.moveTo(mx + k * 6 - 3, my - 4); g.lineTo(mx + k * 6 + 3, my - 4); g.lineTo(mx + k * 6, my + 6); g.fill(); }
+    for (let k = 0; k < 7; k++) { g.fillStyle = 'rgba(100,0,0,.9)'; g.fillRect(mx - 55 + k * 18, my - 10 + Math.abs(k - 3) * -4, 3, 20 + R() * 40); }
+    for (const s2 of [-1, 1]) { const [ex, ey] = P(s2 * 0.33, 0.12, 0.93); g.fillStyle = 'rgba(100,0,0,.9)'; g.fillRect(ex - 2 + s2 * 4, ey + 10, 4, 40 + R() * 30); }
+    // boyunda ip
+    g.fillStyle = '#3a2a14'; g.fillRect(0, H * 0.84, W, 8);
+  });
+}
+
+// ---------------- MEZAR HAYALETİ (kuru kafa) ----------------
+export function skullFaceTexture() {
+  return tex(512, 256, (g, W, H) => {
+    const P = (x, y, z) => { const [u, v] = dirUV(x, y, z); return [u * W, v * H]; };
+    g.fillStyle = '#cfd8d2'; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 60; i++) blob(g, R() * W, R() * H, 8 + R() * 20, 'rgba(120,140,130,.3)');
+    for (const s of [-1, 1]) { const [ex, ey] = P(s * 0.33, 0.1, 0.93); g.fillStyle = '#000'; g.beginPath(); g.ellipse(ex, ey, 14, 16, 0, 0, 6.3); g.fill(); g.fillStyle = '#7dffb0'; g.beginPath(); g.arc(ex, ey + 2, 3, 0, 6.3); g.fill(); }
+    const [nx, ny] = P(0, -0.12, 1); g.fillStyle = '#000'; g.beginPath(); g.moveTo(nx, ny - 6); g.lineTo(nx - 6, ny + 8); g.lineTo(nx + 6, ny + 8); g.fill();
+    const [mx, my] = P(0, -0.42, 0.9); g.fillStyle = '#000'; g.fillRect(mx - 26, my - 6, 52, 18);
+    g.fillStyle = '#e8e8d8'; for (let k = -3; k <= 3; k++) { g.fillRect(mx + k * 7 - 3, my - 6, 5, 7); g.fillRect(mx + k * 7 - 3, my + 5, 5, 7); }
   });
 }
 

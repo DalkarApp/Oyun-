@@ -1,30 +1,37 @@
-// KAFES — Mağaza ve kayıt.
-// Oyun içi altınla alınan geliştirmeler çalışır durumda.
-// Gerçek parayla altın paketi satın alma kısmı HAZIR AMA BAĞLI DEĞİL:
-// ödeme sağlayıcısı (Google Play Billing, App Store, iyzico, Stripe vb.) en sonda
-// aşağıdaki odemeBaslat() fonksiyonuna bağlanacak.
+// DUYULAN SES — Mağaza ve kayıt.
+// TEST_MODE açıkken her şey ücretsizdir ve altın paketleri anında hesaba eklenir.
+// Ücretli sürüme geçerken TEST_MODE = false yapılır ve ödeme odemeBaslat() içine bağlanır.
 
-const KEY = 'kafes_kayit_v1';
+const KEY = 'kafes_kayit_v1'; // eski kayıtlar kaybolmasın diye anahtar aynı kaldı
 
-export const UPGRADES = [
-  { id: 'baslangic_mermi', name: 'Cepte Mermi', desc: 'Her oyuna 5 mermiyle başla.', price: 600, icon: 'ammo' },
-  { id: 'sessiz_ayakkabi', name: 'Sessiz Ayakkabı', desc: 'Koşarken çıkardığın ses yarıya iner.', price: 800, icon: 'shoe' },
-  { id: 'guclu_fener', name: 'Güçlü Fener', desc: 'Fenerin daha uzağı ve daha geniş aydınlatır.', price: 500, icon: 'light' },
-  { id: 'hizli_tornavida', name: 'Elektrikli Tornavida', desc: 'Vidaları iki kat hızlı sökersin.', price: 700, icon: 'screw' },
-  { id: 'buyuk_canta', name: 'Büyük Çanta', desc: 'Sırt çantası 6 yerine 8 bölmeli olur.', price: 900, icon: 'bag' },
-  { id: 'ekstra_gun', name: 'Ekstra Gün', desc: 'Kaçmak için 5 yerine 6 günün olur.', price: 1000, icon: 'day' },
-  { id: 'gun_isigi', name: 'Gün Işığı', desc: 'Ev her yerde aydınlık olur, fenere gerek kalmaz.', price: 1500, icon: 'sun' },
-  { id: 'ak47', name: 'AK-47', desc: 'Otomatik tüfek. Güçlü ve gürültülü. Oyuna çantanda ve 25 mermiyle başlarsın.', price: 2500, icon: 'ak47', weapon: true },
-  { id: 'm416', name: 'M416', desc: 'Otomatik tüfek. Daha hızlı ateş eder, daha az teper. Oyuna çantanda ve 25 mermiyle başlarsın.', price: 3000, icon: 'm416', weapon: true },
+// tür: 'upgrade' kalıcı, 'weapon' kalıcı silah, 'consumable' her alışta adet ekler
+export const CATALOG = [
+  { id: 'ak47', cat: 'silah', type: 'weapon', name: 'AK-47', desc: 'Otomatik tüfek. Güçlü, gürültülü, çok teper.', price: 2500, icon: 'ak47', rarity: 'efsane', stats: { Hasar: 85, Hız: 70, İsabet: 55 } },
+  { id: 'm416', cat: 'silah', type: 'weapon', name: 'M416', desc: 'Otomatik tüfek. Hızlı ateş, az tepme, isabetli.', price: 3000, icon: 'm416', rarity: 'efsane', stats: { Hasar: 75, Hız: 85, İsabet: 80 } },
+  { id: 'baslangic_mermi', cat: 'silah', type: 'upgrade', name: 'Cepte Mermi', desc: 'Her oyuna 10 mermiyle başla.', price: 600, icon: 'ammo', rarity: 'sıradan' },
+  { id: 'can_paketi', cat: 'can', type: 'consumable', name: 'İlk Yardım x3', desc: '3 ilk yardım çantası. Her biri +50 can. Çantana eklenir.', price: 400, icon: 'med', rarity: 'sıradan', qty: 3 },
+  { id: 'can_yenile', cat: 'can', type: 'consumable', name: 'Tam Can', desc: 'Oyundaysan canın hemen tamamen dolar.', price: 250, icon: 'heart', rarity: 'sıradan' },
+  { id: 'dayaniklilik', cat: 'can', type: 'upgrade', name: 'Dayanıklılık', desc: 'En yüksek can 100 yerine 150 olur.', price: 1800, icon: 'heart', rarity: 'nadir' },
+  { id: 'hizli_iyilesme', cat: 'can', type: 'upgrade', name: 'Hızlı İyileşme', desc: 'Vurulmadığın zaman canın 3 kat hızlı dolar.', price: 1200, icon: 'regen', rarity: 'nadir' },
+  { id: 'buyuk_canta', cat: 'gelistirme', type: 'upgrade', name: 'Büyük Çanta', desc: 'Sırt çantası 10 yerine 20 bölmeli olur.', price: 1500, icon: 'bag', rarity: 'nadir' },
+  { id: 'gun_isigi', cat: 'gelistirme', type: 'upgrade', name: 'Gün Işığı', desc: 'Her yer aydınlık olur, fenere gerek kalmaz.', price: 1500, icon: 'sun', rarity: 'nadir' },
+  { id: 'sessiz_ayakkabi', cat: 'gelistirme', type: 'upgrade', name: 'Sessiz Ayakkabı', desc: 'Koşarken çıkardığın ses yarıya iner.', price: 800, icon: 'shoe', rarity: 'sıradan' },
+  { id: 'guclu_fener', cat: 'gelistirme', type: 'upgrade', name: 'Güçlü Fener', desc: 'Fener daha uzağı ve geniş aydınlatır.', price: 500, icon: 'light', rarity: 'sıradan' },
+  { id: 'hizli_tornavida', cat: 'gelistirme', type: 'upgrade', name: 'Elektrikli Tornavida', desc: 'Vidaları iki kat hızlı sökersin.', price: 700, icon: 'screw', rarity: 'sıradan' },
+  { id: 'ekstra_gun', cat: 'gelistirme', type: 'upgrade', name: 'Ekstra Gün', desc: 'Kaçmak için 5 yerine 6 günün olur.', price: 1000, icon: 'day', rarity: 'nadir' },
 ];
-
+export const UPGRADES = CATALOG; // eski adla uyum
+export const CATEGORIES = [
+  { id: 'silah', name: 'Silahlar' }, { id: 'can', name: 'Can' }, { id: 'gelistirme', name: 'Geliştirmeler' }, { id: 'altin', name: 'Altın' },
+];
 export const GOLD_PACKS = [
   { id: 'altin_1000', gold: 1000, price: '₺19,99', tag: '' },
-  { id: 'altin_3000', gold: 3000, price: '₺49,99', tag: 'Popüler' },
-  { id: 'altin_8000', gold: 8000, price: '₺99,99', tag: 'En avantajlı' },
+  { id: 'altin_3000', gold: 3000, bonus: 300, price: '₺49,99', tag: 'Popüler' },
+  { id: 'altin_8000', gold: 8000, bonus: 1500, price: '₺99,99', tag: 'En avantajlı' },
+  { id: 'altin_20000', gold: 20000, bonus: 5000, price: '₺199,99', tag: 'Dev paket' },
 ];
 
-const DEFAULT = { gold: 0, owned: {}, off: {}, difficulty: 'normal', escapes: 0, best: null };
+const DEFAULT = { gold: 0, owned: {}, off: {}, medkits: 0, difficulty: 'normal', escapes: 0 };
 
 export function load() {
   try {
@@ -41,33 +48,31 @@ export const TEST_MODE = true;
 
 export function has(s, id) { return !!s.owned[id] && !s.off[id]; }
 export function owns(s, id) { return !!s.owned[id]; }
-// Sahip olunan bir geliştirmeyi aç/kapat (test etmeyi kolaylaştırır)
 export function toggle(s, id) { s.off[id] = !s.off[id]; save(s); return !s.off[id]; }
 
-export function buyUpgrade(s, id) {
-  const u = UPGRADES.find(x => x.id === id);
+// Döndürür: { ok, msg, item }
+export function buy(s, id) {
+  const u = CATALOG.find(x => x.id === id);
   if (!u) return { ok: false, msg: 'Ürün bulunamadı.' };
-  if (s.owned[id]) return { ok: false, msg: 'Bu zaten sende var.' };
-  if (TEST_MODE) { s.owned[id] = true; delete s.off[id]; save(s); return { ok: true, msg: `${u.name} alındı! (Test modu: ücretsiz)` }; }
-  if (s.gold < u.price) return { ok: false, msg: `Yetersiz altın. ${u.price - s.gold} altın daha lazım.` };
-  s.gold -= u.price; s.owned[id] = true; save(s);
-  return { ok: true, msg: `${u.name} satın alındı!` };
+  if (u.type !== 'consumable' && s.owned[id]) return { ok: false, msg: 'Bu zaten sende var.' };
+  if (!TEST_MODE) {
+    if (s.gold < u.price) return { ok: false, msg: `Yetersiz altın. ${u.price - s.gold} altın daha lazım.` };
+    s.gold -= u.price;
+  }
+  if (u.type === 'consumable') { if (id === 'can_paketi') s.medkits = (s.medkits || 0) + (u.qty || 1); }
+  else { s.owned[id] = true; delete s.off[id]; }
+  save(s);
+  return { ok: true, item: u, msg: `${u.name} alındı!${TEST_MODE ? ' (Test modu: ücretsiz)' : ''}` };
 }
-
+export const buyUpgrade = buy;
 export function addGold(s, n) { s.gold += n; save(s); }
 
 // ===================== ÖDEME — SONRA BAĞLANACAK =====================
-// Bağlarken yapılacaklar:
-//  1) Burada seçilen ödeme sağlayıcısının satın alma akışını başlat.
-//  2) Ödeme sunucuda doğrulandıktan sonra addGold(s, pack.gold) çağır.
-//  3) { ok: true } döndür. Arayüz geri kalanını halleder.
 export const PAYMENT_CONNECTED = false;
-
 export async function odemeBaslat(pack, s) {
-  if (TEST_MODE) { addGold(s, pack.gold); return { ok: true, msg: `Test modu: ${pack.gold} altın hesabına eklendi.` }; }
-  if (!PAYMENT_CONNECTED) {
-    return { ok: false, msg: 'Ödeme sistemi henüz bağlanmadı. Bu bölüm hazır, en sonda bağlanacak.' };
-  }
-  // TODO: gerçek ödeme entegrasyonu
+  const total = pack.gold + (pack.bonus || 0);
+  if (TEST_MODE) { addGold(s, total); return { ok: true, msg: `Test modu: ${total.toLocaleString('tr-TR')} altın hesabına eklendi.` }; }
+  if (!PAYMENT_CONNECTED) return { ok: false, msg: 'Ödeme sistemi henüz bağlanmadı.' };
+  // TODO: gerçek ödeme entegrasyonu, doğrulamadan sonra addGold(s, total)
   return { ok: false, msg: 'Ödeme başlatılamadı.' };
 }

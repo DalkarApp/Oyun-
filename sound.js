@@ -1,4 +1,4 @@
-// KAFES — Ses efektleri. Hepsi Web Audio ile anlık üretilir (dosya gerekmez).
+// DUYULAN SES — Ses efektleri. Hepsi Web Audio ile anlık üretilir (dosya gerekmez).
 export class Sound {
   constructor() { this.ctx = null; this.master = null; this.muted = false; }
 
@@ -117,6 +117,73 @@ export class Sound {
     this.burst({ dur: 1.6, type: 'highpass', freq: 2200, vol: 0.3, attack: 0.02 });
     this.tone({ f0: 32, dur: 2.4, vol: 0.5 });
   }
+
+
+  // ---- DUYULAN SES: yeni sesler ----
+  alarm() { // konum duyurusu: kilise çanı + siren
+    for (let i = 0; i < 3; i++) { this.tone({ f0: 196, dur: 2.2, vol: 0.35, delay: i * 0.9 }); this.tone({ f0: 392 * 1.01, dur: 1.6, vol: 0.12, delay: i * 0.9 }); this.tone({ f0: 587, dur: 1.2, vol: 0.06, delay: i * 0.9 }); }
+    this.tone({ type: 'sawtooth', f0: 300, f1: 700, dur: 1.2, vol: 0.12, filter: { type: 'lowpass', freq: 1500 } });
+    this.tone({ type: 'sawtooth', f0: 700, f1: 300, dur: 1.2, vol: 0.12, delay: 1.2, filter: { type: 'lowpass', freq: 1500 } });
+  }
+  musicBox(o = {}) { // özgün, akortsuz ninni
+    const v = o.vol ?? 1, notes = [76, 79, 74, 76, 72, 74, 71, 72, 69, 71, 67, 64];
+    notes.forEach((n, i) => { const f = 440 * Math.pow(2, (n - 69) / 12) * (1 + (Math.random() - 0.5) * 0.02); this.tone({ type: 'triangle', f0: f, dur: 0.9, vol: 0.07 * v, pan: o.pan, delay: i * 0.38 * (1 + i * 0.02) }); this.tone({ f0: f * 2.01, dur: 0.4, vol: 0.02 * v, pan: o.pan, delay: i * 0.38 * (1 + i * 0.02) }); });
+  }
+  laugh(o = {}) { // kızın gülüşü
+    const v = o.vol ?? 1;
+    for (let i = 0; i < 7; i++) this.voice({ f0: 520 + Math.sin(i) * 60, f1: 470, dur: 0.12, formants: [700, 1800, 3000], vol: 0.2 * v, pan: o.pan, attack: 0.01, delay: i * 0.16, rough: 0.04, breath: 0.4, dist: 8 });
+  }
+  scissors(o = {}) { const v = o.vol ?? 1; for (let i = 0; i < 2; i++) { this.burst({ dur: 0.05, type: 'highpass', freq: 4000, vol: 0.35 * v, pan: o.pan, delay: i * 0.18 }); this.tone({ f0: 3500, dur: 0.15, vol: 0.05 * v, pan: o.pan, delay: i * 0.18 }); } }
+  dig(o = {}) { const v = o.vol ?? 1; this.burst({ dur: 0.25, freq: 700, vol: 0.45 * v, pan: o.pan }); this.burst({ dur: 0.35, type: 'bandpass', freq: 300, vol: 0.35 * v, pan: o.pan, delay: 0.25 }); }
+  shovelHit(o = {}) { this.tone({ type: 'triangle', f0: 420, dur: 0.6, vol: 0.25, pan: o.pan }); this.burst({ dur: 0.2, freq: 900, vol: 0.6, pan: o.pan }); }
+  bite() { this.burst({ dur: 0.08, type: 'bandpass', freq: 1800, vol: 0.5 }); this.voice({ f0: 260, f1: 160, dur: 0.25, formants: [700, 1400], vol: 0.3, dist: 40 }); }
+  scratch() { for (let i = 0; i < 3; i++) this.burst({ dur: 0.12, type: 'bandpass', freq: 3000 + i * 500, q: 3, vol: 0.4, delay: i * 0.06 }); }
+  wail(o = {}) { this.voice({ f0: 420, f1: 300, dur: 2.0, formants: [500, 900, 2600], vol: 0.22 * (o.vol ?? 1), pan: o.pan, vib: 30, attack: 0.5, rough: 0.02, breath: 0.6 }); }
+  thunder() {
+    this.burst({ dur: 0.25, type: 'highpass', freq: 1200, vol: 0.5 });
+    this.burst({ dur: 3.5, freq: 160, vol: 0.7, attack: 0.08, delay: 0.15 });
+    this.burst({ dur: 2.5, freq: 90, vol: 0.6, attack: 0.3, delay: 0.4 });
+  }
+  distantScream() { this.voice({ f0: 700, f1: 950, dur: 1.4, formants: [800, 1200, 2800], vol: 0.07, dist: 15, vib: 40, attack: 0.2 }); }
+  pianoStab() { for (const f of [65.4, 69.3, 98, 103.8]) this.tone({ type: 'triangle', f0: f, dur: 3, vol: 0.15, attack: 0.005 }); }
+  slam() { this.burst({ dur: 0.5, freq: 250, vol: 0.5 }); this.tone({ f0: 70, f1: 35, dur: 0.4, vol: 0.4 }); }
+  ding() { this.tone({ f0: 1320, dur: 1.2, vol: 0.15 }); this.tone({ f0: 1046, dur: 1.4, vol: 0.12, delay: 0.25 }); }
+  lever() { this.burst({ dur: 0.15, type: 'bandpass', freq: 600, vol: 0.6 }); this.burst({ dur: 0.08, type: 'highpass', freq: 2500, vol: 0.5, delay: 0.2 }); this.tone({ type: 'square', f0: 90, dur: 0.6, vol: 0.12, delay: 0.25 }); }
+  gateOpen() { this.tone({ type: 'sawtooth', f0: 60, dur: 4, vol: 0.12, filter: { type: 'lowpass', freq: 300 } }); this.creak({ base: 70, dur: 3.5, fc: 700, vol: 1 }); }
+  wrench() { for (let i = 0; i < 4; i++) { this.burst({ dur: 0.05, type: 'highpass', freq: 3000, vol: 0.3, delay: i * 0.15 }); this.tone({ type: 'triangle', f0: 1800, dur: 0.08, vol: 0.06, delay: i * 0.15 }); } }
+  heal() { this.tone({ f0: 660, f1: 990, dur: 0.4, vol: 0.12 }); this.tone({ f0: 880, f1: 1320, dur: 0.5, vol: 0.08, delay: 0.1 }); }
+  // sürekli sesler (motor, jeneratör, asansör)
+  loop(name, { type = 'sawtooth', freq = 50, lp = 400, vol = 0.1, noise = 0 } = {}) {
+    if (!this.ctx) return null;
+    this.loops = this.loops || {};
+    if (this.loops[name]) return this.loops[name];
+    const ctx = this.ctx, g = ctx.createGain(); g.gain.value = 0; g.connect(this.master);
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; f.connect(g);
+    const o = ctx.createOscillator(); o.type = type; o.frequency.value = freq; o.connect(f); o.start();
+    const am = ctx.createOscillator(); am.frequency.value = freq / 4; const amg = ctx.createGain(); amg.gain.value = 0.4; am.connect(amg); const vca = ctx.createGain(); vca.gain.value = 0.6; amg.connect(vca.gain); o.disconnect(); o.connect(vca); vca.connect(f); am.start();
+    let n = null; if (noise) { n = ctx.createBufferSource(); n.buffer = this.noiseBuf; n.loop = true; const ng = ctx.createGain(); ng.gain.value = noise; n.connect(ng); ng.connect(f); n.start(); }
+    g.gain.linearRampToValueAtTime(vol, this.t + 0.3);
+    const L = { g, o, am, n, f, base: freq, vol };
+    this.loops[name] = L; return L;
+  }
+  loopSet(name, { freq, vol, lp } = {}) {
+    const L = this.loops && this.loops[name]; if (!L) return;
+    const t = this.t;
+    if (freq) { L.o.frequency.setTargetAtTime(freq, t, 0.1); L.am.frequency.setTargetAtTime(freq / 4, t, 0.1); }
+    if (vol !== undefined) L.g.gain.setTargetAtTime(Math.max(0, vol), t, 0.1);
+    if (lp) L.f.frequency.setTargetAtTime(lp, t, 0.1);
+  }
+  loopStop(name) {
+    const L = this.loops && this.loops[name]; if (!L) return;
+    delete this.loops[name];
+    L.g.gain.setTargetAtTime(0, this.t, 0.15);
+    setTimeout(() => { try { L.o.stop(); L.am.stop(); L.n && L.n.stop(); L.g.disconnect(); } catch { } }, 800);
+  }
+  stopAllLoops() { for (const k of Object.keys(this.loops || {})) this.loopStop(k); }
+  carStart() { for (let i = 0; i < 3; i++) this.burst({ dur: 0.18, type: 'bandpass', freq: 400, vol: 0.4, delay: i * 0.22 }); this.tone({ type: 'sawtooth', f0: 40, f1: 90, dur: 0.6, vol: 0.3, delay: 0.7, filter: { type: 'lowpass', freq: 500 } }); }
+  horn() { this.tone({ type: 'square', f0: 415, dur: 0.5, vol: 0.12, filter: { type: 'lowpass', freq: 1500 } }); this.tone({ type: 'square', f0: 330, dur: 0.5, vol: 0.12, filter: { type: 'lowpass', freq: 1500 } }); }
+  crash() { this.burst({ dur: 0.6, freq: 1500, vol: 0.8 }); this.tone({ type: 'triangle', f0: 300, dur: 0.6, vol: 0.2 }); }
+  pullCord() { this.burst({ dur: 0.35, type: 'bandpass', freq: 500, vol: 0.4 }); this.tone({ type: 'sawtooth', f0: 30, f1: 60, dur: 0.5, vol: 0.2, delay: 0.3, filter: { type: 'lowpass', freq: 300 } }); }
 
   // ---- Oyun sesleri ----
   step(o = {}) { this.burst({ dur: 0.09, freq: 420 + Math.random() * 250, vol: 0.16 * (o.vol ?? 1), pan: o.pan }); }

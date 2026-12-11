@@ -4,40 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="screen-orientation" content="landscape">
-<title>KAFES — Bekçinin Evi</title>
-<meta name="claude:search" content="Birinci şahıs 3D korku kaçış oyunu: bodrumdaki bir hücrede uyanıp beş gün içinde Bekçinin evinden kaçmaya çalışırsın. Sırt çantası, tabanca ve 25 mermi, tornavida, anahtarlar ve sigorta ile kilitli kapıları açarsın; köpek ve hayalet kız seni ele verebilir. Karanlık, fenerle aydınlanan bir ev; mağaza ve geliştirmeler içerir. Saklambaç tarzı gizlilik ve bulmaca kaçış oyunu.">
+<title>DUYULAN SES</title>
+<meta name="claude:search" content="DUYULAN SES: birinci şahıs 3D korku kaçış oyunu. Dört katlı bir evin bodrumundaki hücrede uyanırsın; Bekçi, Bekçinin Kızı, köpek Karabaş ve Mezarcı sesi duyunca gelir, her beş dakikada konumun tüm eve duyurulur. Sigorta ve jeneratörle elektriği getir, asansörle üst kata çık, ana kapı şalterini çek, arabayı tamir edip sür ve kaç. Görevler, can barı, sırt çantası, silahlar ve mağaza içerir.">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
 <body>
 <canvas id="c"></canvas>
 
-<!-- OYUN İÇİ ARAYÜZ -->
-<div id="hud" class="hidden">
-  <div id="topbar">
-    <span id="dayLbl">1. GÜN</span>
-    <span id="hpBar" title="Can"><span id="hpFill"></span></span>
-    <span id="ammoLbl"><i class="bullet"></i><b id="ammoNum">0</b>/25</span>
-  </div>
-  <div id="cross"></div>
-  <div id="prompt"></div>
-  <div id="progress"><div id="progressFill"></div></div>
-  <div id="toast"></div>
-  <div id="checklist" class="hidden"></div>
-  <div id="hotbar"></div>
-  <div id="vignette"></div>
-  <div id="hideOverlay" class="hidden"><div class="slats"></div><p>Dolabın içinde saklanıyorsun…<br><small>Çıkmak için Etkileşim (E)</small></p></div>
-  <button id="btnPause" class="hudBtn" aria-label="Duraklat">II</button>
-  <button id="btnBag" class="hudBtn" aria-label="Sırt çantası"><span class="bagIco"></span></button>
-</div>
-
-<!-- DOKUNMATİK KONTROLLER -->
+<!-- DOKUNMATİK KONTROLLER (HUD'un altında kalır, böylece çanta bölmelerine dokunulabilir) -->
 <div id="touch" class="hidden">
   <div id="lookZone"></div>
   <div id="joy"><div id="joyKnob"></div></div>
   <div id="tbtns">
     <button data-act="use" class="tb big">EL</button>
     <button data-act="fire" class="tb big red">ATEŞ</button>
+    <button data-act="swap" class="tb">SİLAH</button>
     <button data-act="run" class="tb">KOŞ</button>
     <button data-act="crouch" class="tb">EĞİL</button>
     <button data-act="drop" class="tb">BIRAK</button>
@@ -45,7 +27,30 @@
   </div>
 </div>
 
-<div id="rotate"><div class="phone"></div><p>Telefonunu <b>yan</b> çevir.<br><small>KAFES yatay ekranda oynanır.</small></p></div>
+<!-- OYUN İÇİ ARAYÜZ -->
+<div id="hud" class="hidden">
+  <div id="topbar">
+    <span id="dayLbl">1. GÜN</span>
+    <span id="floorLbl">Bodrum</span>
+    <span id="hpBar" title="Can"><span id="hpFill"></span><b id="hpNum">100</b></span>
+    <span id="ammoLbl"><i class="bullet"></i><b id="ammoNum">0</b>/25</span>
+    <span id="bcBox" title="Konumun tüm eve duyurulmasına kalan süre"><i class="bcIco"></i><b id="bcTimer">5:00</b></span>
+  </div>
+  <div id="objective"></div>
+  <div id="cross"></div>
+  <div id="prompt"></div>
+  <div id="progress"><div id="progressFill"></div></div>
+  <div id="toast"></div>
+  <div id="broadcast"><b>KONUMUNUZ TÜM EVE DUYURULDU!</b><span>Herkes son bulunduğun yere geliyor. Hemen yer değiştir!</span></div>
+  <div id="hotbar"></div>
+  <div id="vignette"></div>
+  <div id="hideOverlay" class="hidden"><div class="slats"></div><p>Dolabın içinde saklanıyorsun…<br><small>Çıkmak için Etkileşim (E)</small></p></div>
+  <button id="btnPause" class="hudBtn" aria-label="Duraklat">II</button>
+  <button id="btnBag" class="hudBtn" aria-label="Sırt çantası"><span class="bagIco"></span></button>
+  <button id="btnMissions" class="hudBtn" aria-label="Görevler">✓</button>
+</div>
+
+<div id="rotate"><div class="phone"></div><p>Telefonunu <b>yan</b> çevir.<br><small>DUYULAN SES yatay ekranda oynanır.</small></p></div>
 <div id="flashW"></div>
 <div id="fade"></div>
 <div id="bigText"></div>
@@ -53,9 +58,9 @@
 <!-- ANA MENÜ -->
 <div id="menu" class="screen">
   <div class="menuInner">
-    <h1>KAFES</h1>
-    <h2>Bekçinin Evi</h2>
-    <p class="story">Bodrumdaki demir hücrede uyandın. Bekçi yukarıda dolaşıyor, köpeği kapının önünde, bodrumda da biri fısıldıyor. <b>5 günün var.</b> Sessiz ol, eşyaları topla, kaç.</p>
+    <h1>DUYULAN SES</h1>
+    <h2>Her ses seni ele verir</h2>
+    <p class="story">Dört katlı evin bodrumundaki demir hücrede uyandın. <b>Bekçi</b> tüfeğiyle dolaşıyor, <b>kızı</b> üst katta makasıyla bekliyor, <b>Karabaş</b> bahçede, <b>Mezarcı</b> mezarlıkta kazıyor. Çıkardığın her ses onları çağırır ve her 5 dakikada konumun tüm eve duyurulur. Elektriği getir, arabayı tamir et, ana kapıdan kaç. <b>5 günün var.</b></p>
     <div class="goldBox">Altın: <b class="goldNum">0</b></div>
     <div class="diff">
       <button data-diff="kolay">Kolay</button>
@@ -76,19 +81,19 @@
   <div class="panel">
     <h3>Nasıl oynanır</h3>
     <ul>
-      <li><b>Amaç:</b> Ana kapıdan kaç. Bunun için <b>Ana Kapı Anahtarı</b>, kapıdaki vidalı plakayı sökmek için <b>Tornavida</b> ve elektronik kilit için bodrumdaki kutuya takılacak <b>Sigorta</b> gerekir.</li>
-      <li><b>Hücre:</b> Hücrenin kapısı vidalı. Tornavidayı eline al, kapıya bakıp Etkileşim'e <b>basılı tut</b>.</li>
-      <li><b>Sırt çantası:</b> Eşyalar çantaya girer. Kullanmak için eşyayı eline al (1–8 tuşları, fare tekerleği ya da alttaki bölmeler).</li>
-      <li><b>Silah:</b> Tabanca Bekçinin yatak odasında, <b>yatağın altında</b> saklı. Almak için eğilmelisin. En fazla <b>25 mermi</b> taşırsın. Mermi kutuları evin her yerine dağılmış. Vurduğun Bekçi bir süre bayılır, köpek uyur.</li>
-      <li><b>Ses:</b> Koşmak, kapılar, gıcırdayan tahtalar ve silah sesi Bekçiyi çağırır. Köpek seni görürse havlar.</li>
-      <li><b>Soluk Kız:</b> Bodrumda belirir. Ona uzun süre bakarsan çığlık atar.</li>
-      <li><b>Bekçinin tüfeği var:</b> Seni görünce pompalı tüfeğini doldurur (sesini duyarsın) ve ateş eder. Koşarak ya da eğilerek ıskalatabilirsin. Canın biterse yakalanırsın; vurulmazsan canın yavaşça dolar.</li>
-      <li><b>Saklan:</b> Dolaplara girip saklanabilirsin. Bekçi girerken görürse seni bulur.</li>
+      <li><b>Amaç:</b> Arabayı tamir edip ana kapıdan kaçmak. Sırası: hücreden çık → sigortayı tak → bahçedeki jeneratöre benzin koy → asansörle 2. kata çık → ana kapı şalterini çek → araba anahtarını, aküyü, lastiği ve benzini bul → arabaya bin, kapıdan çık. Görevler listesi (✓ düğmesi) her adımı gösterir.</li>
+      <li><b>Sırt çantası:</b> 10 bölme (mağazada 20). Anahtarlar, sigorta, benzin ve araba parçaları çantada durması yeterli: kapıya ya da makineye bakıp Etkileşim'e bas. Silahı ve diğer eşyaları üstteki bölmelere dokunarak eline al; SİLAH düğmesi silahlar arasında geçer. İlk yardıma dokununca kullanılır (+50 can).</li>
+      <li><b>Ses:</b> Koşmak, kapılar, gıcırdayan tahtalar, jeneratör, araba ve özellikle silah sesi (yaklaşık 50 metre) tüm karakterleri sesin geldiği yere çağırır.</li>
+      <li><b>Konum duyurusu:</b> Her 5 dakikada bir son bulunduğun yer tüm karakterlere gider. Sayaç üstte; süre dolunca yer değiştir!</li>
+      <li><b>Düşmanlar ve hasarları:</b> Köpek ısırığı 10, mezar ruhu 15, Kızın makası 20, Bekçinin sopası 25, Mezarcının küreği 30, Bekçinin tüfeği 50. Canın biterse yakalanırsın ve ertesi gün hücrede uyanırsın. Vurulmazsan can yavaşça dolar.</li>
+      <li><b>Asansör:</b> Elektrik (sigorta + jeneratör) gelince çalışır. 2. kata yalnızca asansör çıkar.</li>
+      <li><b>Saklan:</b> Dolaplara girebilirsin. Girerken gören olursa seni dışarı çeker.</li>
+      <li><b>Silah:</b> Tabanca zemin kattaki yatağın altında (eğil). Vurduğun düşman bir süre bayılır. En fazla 25 mermi.</li>
     </ul>
     <div class="keys">
-      <span><kbd>W A S D</kbd> yürü</span><span><kbd>Fare</kbd> bak</span><span><kbd>Shift</kbd> koş</span><span><kbd>C</kbd> eğil</span>
-      <span><kbd>E</kbd> etkileşim</span><span><kbd>Sol tık / F</kbd> ateş</span><span><kbd>Q</kbd> bırak</span><span><kbd>Tab / I</kbd> çanta</span>
-      <span><kbd>L</kbd> fener</span><span><kbd>Esc</kbd> duraklat</span>
+      <span><kbd>W A S D</kbd> yürü / sür</span><span><kbd>Fare</kbd> bak</span><span><kbd>Shift</kbd> koş</span><span><kbd>C</kbd> eğil</span>
+      <span><kbd>E</kbd> etkileşim</span><span><kbd>Sol tık / F</kbd> ateş</span><span><kbd>R</kbd> silah değiştir</span><span><kbd>H</kbd> ilk yardım</span>
+      <span><kbd>1–0</kbd> bölme seç</span><span><kbd>Q</kbd> bırak</span><span><kbd>Tab</kbd> çanta</span><span><kbd>M</kbd> görevler</span><span><kbd>L</kbd> fener</span><span><kbd>Esc</kbd> duraklat</span>
     </div>
     <button class="back">GERİ</button>
   </div>
@@ -96,14 +101,16 @@
 
 <!-- MAĞAZA -->
 <div id="shop" class="screen hidden">
-  <div class="panel wide">
-    <div class="shopHead"><h3>Mağaza</h3><div class="goldBox">Altın: <b class="goldNum">0</b></div></div>
-    <p id="testBanner" class="test">TEST MODU: Her şey ücretsiz. Altın paketlerine dokununca altın hemen hesabına eklenir.</p>
-    <div class="tabs"><button data-tab="up" class="on">Geliştirmeler ve silahlar</button><button data-tab="gold">Altın satın al</button></div>
-    <div id="shopUp" class="grid"></div>
-    <div id="shopGold" class="grid hidden"></div>
-    <p id="shopMsg"></p>
-    <p class="note">Altın kazan: kaçınca 300 + kalan her gün için 100, Bekçiyi bayıltınca 25.</p>
+  <div class="panel wide shopPanel">
+    <div class="shopHead">
+      <h3>Mağaza</h3>
+      <span id="testBanner" class="testBadge">TEST MODU · her şey ücretsiz</span>
+      <div class="wallet"><span class="coin"></span><b class="goldNum">0</b></div>
+    </div>
+    <div id="shopTabs" class="tabs"></div>
+    <div id="shopGrid" class="grid"></div>
+    <p id="shopMsg" role="status"></p>
+    <p class="note">Altın kazan: görevleri tamamla, düşmanları bayılt (+25), arabayla kaç (+500 ve kalan her gün için +100).</p>
     <button class="back">GERİ</button>
   </div>
 </div>
@@ -111,13 +118,36 @@
 <!-- SIRT ÇANTASI -->
 <div id="bag" class="screen hidden">
   <div class="panel bagPanel">
-    <h3>Sırt çantası</h3>
+    <h3>Sırt çantası <small id="bagSize">0 / 10</small></h3>
     <div class="bagArt">
       <div class="strap l"></div><div class="strap r"></div>
       <div class="bagBody"><div class="flap"></div><div id="bagSlots"></div></div>
     </div>
     <div class="ammoRow"><span>Mermi <b id="bagAmmo">0</b> / 25</span><div id="bullets"></div></div>
     <p id="bagDesc">Bir eşyaya dokunup eline al.</p>
+    <div class="row"><button id="btnBagDrop">ELDEKİNİ BIRAK</button><button class="back">KAPAT</button></div>
+  </div>
+</div>
+
+<!-- GÖREVLER -->
+<div id="missions" class="screen hidden">
+  <div class="panel">
+    <h3>Görevler</h3>
+    <div id="missionList"></div>
+    <button class="back">KAPAT</button>
+  </div>
+</div>
+
+<!-- ASANSÖR -->
+<div id="elevUI" class="screen hidden">
+  <div class="panel elevPanel">
+    <h3>Asansör</h3>
+    <div class="floors">
+      <button data-floor="3"><b>2</b><small>2. kat</small></button>
+      <button data-floor="2"><b>1</b><small>1. kat</small></button>
+      <button data-floor="1"><b>Z</b><small>Zemin</small></button>
+      <button data-floor="0"><b>B</b><small>Bodrum</small></button>
+    </div>
     <button class="back">KAPAT</button>
   </div>
 </div>
@@ -127,6 +157,7 @@
   <div class="panel">
     <h3>Duraklatıldı</h3>
     <button id="btnResume" class="main">DEVAM</button>
+    <button id="btnPauseMissions">GÖREVLER</button>
     <button id="btnPauseShop">MAĞAZA</button>
     <button id="btnPauseMute">Ses: Açık</button>
     <button id="btnQuit">ANA MENÜ</button>
