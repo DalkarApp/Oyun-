@@ -187,6 +187,45 @@ export class Sound {
     this.tone({ f0: 160, f1: 38, dur: 0.35, vol: 0.9 });
     this.burst({ dur: 1.2, freq: 500, vol: 0.18, delay: 0.1, attack: 0.05 }); // yankı
   }
+  shell(delay = 0.25) {
+    const d = delay + Math.random() * 0.15;
+    this.tone({ f0: 4200 + Math.random() * 800, dur: 0.12, vol: 0.04, delay: d });
+    this.tone({ f0: 3600 + Math.random() * 400, dur: 0.08, vol: 0.025, delay: d + 0.09 });
+  }
+  ak47() { // kalın, tok, bas ağırlıklı
+    this.burst({ dur: 0.3, freq: 2500, vol: 1.0, attack: 0.001 });
+    this.burst({ dur: 0.1, type: 'bandpass', freq: 650, q: 0.8, vol: 0.95, attack: 0.001 });
+    this.tone({ f0: 115, f1: 42, dur: 0.24, vol: 0.9 });
+    this.tone({ type: 'square', f0: 1900, dur: 0.02, vol: 0.08, delay: 0.03 });
+    this.burst({ dur: 0.7, freq: 380, vol: 0.14, delay: 0.05, attack: 0.03 });
+    this.shell();
+  }
+  m416() { // keskin, çatlayan, daha tiz
+    this.burst({ dur: 0.2, freq: 4500, vol: 0.85, attack: 0.001 });
+    this.burst({ dur: 0.06, type: 'bandpass', freq: 1600, q: 1, vol: 0.85, attack: 0.001 });
+    this.tone({ f0: 190, f1: 65, dur: 0.15, vol: 0.6 });
+    this.tone({ type: 'square', f0: 3300, dur: 0.015, vol: 0.06, delay: 0.02 });
+    this.burst({ dur: 0.45, freq: 650, vol: 0.1, delay: 0.04, attack: 0.02 });
+    this.shell(0.2);
+  }
+  shotgun(o = {}) {
+    const v = o.vol ?? 1;
+    this.burst({ dur: 0.8, freq: 2000, vol: 1.1 * v, pan: o.pan, attack: 0.001 });
+    this.burst({ dur: 0.2, type: 'bandpass', freq: 480, q: 0.7, vol: 0.9 * v, pan: o.pan, attack: 0.001 });
+    this.tone({ f0: 95, f1: 32, dur: 0.55, vol: 0.95 * v, pan: o.pan });
+    this.burst({ dur: 1.6, freq: 380, vol: 0.28 * v, pan: o.pan, delay: 0.1, attack: 0.05 });
+  }
+  pump(o = {}) {
+    const v = o.vol ?? 1;
+    this.burst({ dur: 0.08, type: 'highpass', freq: 1400, vol: 0.45 * v, pan: o.pan });
+    this.burst({ dur: 0.09, type: 'bandpass', freq: 850, q: 1.5, vol: 0.4 * v, pan: o.pan, delay: 0.2 });
+    this.tone({ type: 'square', f0: 620, dur: 0.03, vol: 0.12 * v, pan: o.pan, delay: 0.22 });
+  }
+  hurt() {
+    this.voice({ f0: 190, f1: 120, dur: 0.4, formants: [620, 1050, 2500], vol: 0.35, dist: 12, attack: 0.01 });
+    this.burst({ dur: 0.25, freq: 300, vol: 0.6 });
+  }
+  equip() { this.burst({ dur: 0.05, type: 'highpass', freq: 2500, vol: 0.3 }); this.burst({ dur: 0.07, type: 'bandpass', freq: 1200, vol: 0.3, delay: 0.12 }); }
   empty() { this.burst({ dur: 0.03, type: 'highpass', freq: 3000, vol: 0.35 }); this.burst({ dur: 0.03, type: 'highpass', freq: 2500, vol: 0.25, delay: 0.07 }); }
   pickup() { this.tone({ f0: 520, f1: 880, dur: 0.12, vol: 0.2 }); this.tone({ f0: 880, f1: 1320, dur: 0.14, vol: 0.14, delay: 0.08 }); }
   ammo() { for (let i = 0; i < 3; i++) this.tone({ type: 'triangle', f0: 1800 + i * 200, dur: 0.06, vol: 0.1, delay: i * 0.05 }); }

@@ -16,6 +16,7 @@
 <div id="hud" class="hidden">
   <div id="topbar">
     <span id="dayLbl">1. GÜN</span>
+    <span id="hpBar" title="Can"><span id="hpFill"></span></span>
     <span id="ammoLbl"><i class="bullet"></i><b id="ammoNum">0</b>/25</span>
   </div>
   <div id="cross"></div>
@@ -81,6 +82,7 @@
       <li><b>Silah:</b> Tabanca Bekçinin yatak odasında, <b>yatağın altında</b> saklı. Almak için eğilmelisin. En fazla <b>25 mermi</b> taşırsın. Mermi kutuları evin her yerine dağılmış. Vurduğun Bekçi bir süre bayılır, köpek uyur.</li>
       <li><b>Ses:</b> Koşmak, kapılar, gıcırdayan tahtalar ve silah sesi Bekçiyi çağırır. Köpek seni görürse havlar.</li>
       <li><b>Soluk Kız:</b> Bodrumda belirir. Ona uzun süre bakarsan çığlık atar.</li>
+      <li><b>Bekçinin tüfeği var:</b> Seni görünce pompalı tüfeğini doldurur (sesini duyarsın) ve ateş eder. Koşarak ya da eğilerek ıskalatabilirsin. Canın biterse yakalanırsın; vurulmazsan canın yavaşça dolar.</li>
       <li><b>Saklan:</b> Dolaplara girip saklanabilirsin. Bekçi girerken görürse seni bulur.</li>
     </ul>
     <div class="keys">
@@ -96,7 +98,8 @@
 <div id="shop" class="screen hidden">
   <div class="panel wide">
     <div class="shopHead"><h3>Mağaza</h3><div class="goldBox">Altın: <b class="goldNum">0</b></div></div>
-    <div class="tabs"><button data-tab="up" class="on">Geliştirmeler</button><button data-tab="gold">Altın satın al</button></div>
+    <p id="testBanner" class="test">TEST MODU: Her şey ücretsiz. Altın paketlerine dokununca altın hemen hesabına eklenir.</p>
+    <div class="tabs"><button data-tab="up" class="on">Geliştirmeler ve silahlar</button><button data-tab="gold">Altın satın al</button></div>
     <div id="shopUp" class="grid"></div>
     <div id="shopGold" class="grid hidden"></div>
     <p id="shopMsg"></p>

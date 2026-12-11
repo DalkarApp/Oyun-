@@ -76,8 +76,13 @@ scene.background = new THREE.Color(0x030203);
 scene.fog = new THREE.FogExp2(0x030203, 0.07);
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.03, 90);
 scene.add(camera);
-scene.add(new THREE.AmbientLight(0x5a5a78, 0.55));
-scene.add(new THREE.HemisphereLight(0x40405a, 0x1a0c08, 0.35));
+const ambLight = new THREE.AmbientLight(0x5a5a78, 0.55); scene.add(ambLight);
+const hemiLight = new THREE.HemisphereLight(0x40405a, 0x1a0c08, 0.35); scene.add(hemiLight);
+function applyDaylight(on) {
+  ambLight.intensity = on ? 2.4 : 0.55; ambLight.color.set(on ? 0xfff2dc : 0x5a5a78);
+  hemiLight.intensity = on ? 1.6 : 0.35; hemiLight.color.set(on ? 0xfff6e8 : 0x40405a);
+  scene.fog.density = on ? 0.022 : 0.07; scene.fog.color.set(on ? 0x2a2520 : 0x030203); scene.background.set(on ? 0x2a2520 : 0x030203);
+}
 const flash = new THREE.SpotLight(0xfff0d0, 40, 20, Math.PI / 6.2, 0.5, 1.3);
 flash.position.set(0.2, -0.15, 0.1);
 camera.add(flash); camera.add(flash.target); flash.target.position.set(0, -0.1, -1);
@@ -508,6 +513,13 @@ const ITEM = {
   ana_anahtar: { name: 'Ana Kapı Anahtarı', desc: 'Ana kapıdaki asma kilidi açar.' },
   sigorta: { name: 'Sigorta', desc: 'Bodrumdaki kazan dairesinde bulunan sigorta kutusuna tak.' },
   mermi: { name: 'Mermi kutusu', desc: '3 mermi.' },
+  ak47: { name: 'AK-47', desc: 'Otomatik tüfek. Ateş tuşunu basılı tut. Güçlü ama çok gürültülü ve teper.' },
+  m416: { name: 'M416', desc: 'Otomatik tüfek. Ateş tuşunu basılı tut. Hızlı ve isabetli.' },
+};
+const GUNS = {
+  silah: { rate: 0.55, auto: false, stun: 25, spread: 0.008, snd: 'gunshot', kick: 1, climb: 0.02, noise: 45 },
+  ak47: { rate: 0.11, auto: true, stun: 30, spread: 0.03, snd: 'ak47', kick: 0.75, climb: 0.012, noise: 55 },
+  m416: { rate: 0.085, auto: true, stun: 30, spread: 0.016, snd: 'm416', kick: 0.45, climb: 0.006, noise: 50 },
 };
 function itemMesh(type) {
   const g = new THREE.Group();
@@ -536,6 +548,25 @@ function itemMesh(type) {
       const c = cyl(0.03, 0.03, 0.1, M({ color: 0xd8d2c0, emissive: 0x151510 }), 0, 0, 0, 10); c.rotation.z = Math.PI / 2; g.add(c);
       for (const s of [-1, 1]) { const e = cyl(0.033, 0.033, 0.02, mat.brass, s * 0.055, 0, 0, 10); e.rotation.z = Math.PI / 2; g.add(e); }
       g.position.y = 0.035; break;
+    }
+    case 'ak47': case 'm416': {
+      const ak = type === 'ak47';
+      const metal = M({ color: ak ? 0x26262a : 0x161618, emissive: 0x050505 }), wood = M({ color: 0x6a3a18, emissive: 0x0a0400 });
+      g.add(box(0.36, 0.07, 0.045, metal, 0, 0, 0));                                  // gövde
+      g.add(cyl(0.011, 0.011, 0.36, metal, 0.36, 0.012, 0, 8).rotateZ(Math.PI / 2));  // namlu
+      g.add(box(0.2, 0.05, 0.05, ak ? wood : metal, 0.24, -0.005, 0));               // el kundağı
+      if (ak) {
+        g.add(box(0.24, 0.07, 0.04, wood, -0.3, -0.03, 0).rotateZ(0.12));             // ahşap dipçik
+        const mag = box(0.05, 0.16, 0.035, metal, 0.05, -0.1, 0); mag.rotation.z = 0.35; g.add(mag); // eğri şarjör
+        g.add(cyl(0.006, 0.006, 0.25, metal, 0.32, 0.045, 0, 6).rotateZ(Math.PI / 2));   // gaz borusu
+      } else {
+        g.add(box(0.36, 0.02, 0.03, metal, 0.04, 0.045, 0));                           // ray
+        g.add(box(0.2, 0.06, 0.035, metal, -0.27, -0.01, 0));                          // teleskopik dipçik
+        g.add(box(0.045, 0.14, 0.035, metal, 0.04, -0.1, 0));                          // düz şarjör
+        g.add(box(0.07, 0.05, 0.03, metal, 0.02, 0.08, 0));                            // nişangah
+      }
+      g.add(box(0.035, 0.09, 0.032, ak ? wood : metal, -0.1, -0.07, 0).rotateZ(-0.3));  // kabza
+      g.rotation.x = Math.PI / 2; g.position.y = 0.03; break;
     }
     case 'mermi': {
       g.add(box(0.16, 0.07, 0.1, M({ color: 0x3e4a22, emissive: 0x070a02 }), 0, 0.035, 0));
@@ -613,11 +644,18 @@ function makeWarden() {
     for (let f = 0; f < 4; f++) { const fg = cyl(0.011, 0.008, 0.16, skin, -0.035 + f * 0.023, -1.15, 0.03, 5); fg.rotation.x = 0.25; sh.add(fg); }
     arms.push(sh);
   }
-  // çivili sopa
-  const club = new THREE.Group(); club.position.set(0, -1.08, 0.1); club.rotation.x = 1.2; arms[1].add(club);
-  club.add(cyl(0.03, 0.055, 0.85, M({ color: 0x3a2412 }), 0, 0.35, 0, 8));
-  for (let i = 0; i < 8; i++) { const n = cyl(0.006, 0.006, 0.12, mat.metal, 0, 0.5 + (i % 4) * 0.08, 0, 4); n.rotation.z = Math.PI / 2; n.rotation.y = i * 0.8; club.add(n); }
-  club.add(box(0.06, 0.12, 0.06, M({ color: 0x5a0000 }), 0, 0.72, 0.02));
+  // pompalı tüfek (namlu kol yönünde, kaldırınca ileri bakar)
+  const gun = new THREE.Group(); gun.position.set(0, -1.02, 0.06); arms[1].add(gun);
+  const gunMetal = M({ color: 0x1c1c1e }), gunWood = M({ color: 0x4a2a14 });
+  const barrel = cyl(0.022, 0.022, 0.75, gunMetal, 0, -0.38, 0, 8); gun.add(barrel);
+  const tube = cyl(0.018, 0.018, 0.55, gunMetal, 0, -0.3, -0.045, 8); gun.add(tube);
+  gun.add(cyl(0.035, 0.035, 0.2, gunWood, 0, -0.38, -0.04, 8)); // pompa
+  gun.add(box(0.06, 0.22, 0.09, gunMetal, 0, 0.05, -0.02));         // gövde
+  const stock = box(0.05, 0.36, 0.1, gunWood, 0, 0.32, -0.05); stock.rotation.x = 0.15; gun.add(stock);
+  const gunTip = new THREE.Object3D(); gunTip.position.set(0, -0.78, 0); gun.add(gunTip);
+  const gunFlash = new THREE.PointLight(0xffb050, 0, 9, 1.5); gunFlash.position.set(0, -0.85, 0); gun.add(gunFlash);
+  const flashMesh = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.3, 8), new THREE.MeshBasicMaterial({ color: 0xffd080, transparent: true, opacity: 0.9 }));
+  flashMesh.rotation.x = Math.PI; flashMesh.position.set(0, -0.95, 0); flashMesh.visible = false; gun.add(flashMesh);
   const neck = cyl(0.06, 0.075, 0.18, skin, 0, 1.06, 0.06, 8); torso.add(neck);
   // KAFA: şekillendirilmiş geometri + boyanmış yüz
   const head = new THREE.Group(); head.position.set(0, 1.27, 0.1); torso.add(head);
@@ -638,7 +676,7 @@ function makeWarden() {
   for (let i = -3; i <= 3; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12 + Math.random() * 0.05, 5), toothM); t.rotation.x = Math.PI; t.position.set(i * 0.075, 0.02, -0.02 - Math.abs(i) * 0.012); upper.add(t); }
   for (let i = -2; i <= 2; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 5), toothM); t.position.set(i * 0.08 + 0.03, -0.03, -0.02 - Math.abs(i) * 0.012); lower.add(t); }
   const eyeLight = new THREE.PointLight(0xff2010, 0.8, 2.5, 2); eyeLight.position.set(0, 0.03, 0.3); head.add(eyeLight);
-  return { group: g, body, torso, legs, arms, head, jaw: { mouth, lower } };
+  return { group: g, body, torso, legs, arms, head, jaw: { mouth, lower }, gunTip, gunFlash, flashMesh };
 }
 const warden = makeWarden(); scene.add(warden.group);
 function setJaw(open) { warden.jaw.mouth.scale.y = 0.07 + open * 0.16; warden.jaw.lower.position.y = warden.jaw.mouth.position.y - open * 0.22; }
@@ -718,7 +756,7 @@ let inv = [], selected = -1, ammo = 0, invSize = 6;
 const MAX_AMMO = 25;
 let diff = save.difficulty || 'normal';
 let goldThisRun = 0;
-const DIFF = { kolay: { spd: 0.82, sight: 11, ghost: 1.4 }, normal: { spd: 1, sight: 15, ghost: 1 }, zor: { spd: 1.15, sight: 19, ghost: 0.7 } };
+const DIFF = { kolay: { spd: 0.82, sight: 11, ghost: 1.4, dmg: 30 }, normal: { spd: 1, sight: 15, ghost: 1, dmg: 40 }, zor: { spd: 1.15, sight: 19, ghost: 0.7, dmg: 55 } };
 const SPAWN = new THREE.Vector3(5, 0, 6);
 const ENEMY_SPAWN = new THREE.Vector3(21, LH, 20);
 
@@ -902,6 +940,8 @@ let toastTimer = 0;
 function toast(msg, t = 2.6) { $('toast').textContent = msg; $('toast').classList.add('on'); toastTimer = t; }
 function bigText(msg, t = 2.2) { const b = $('bigText'); b.textContent = msg; b.classList.add('on'); setTimeout(() => b.classList.remove('on'), t * 1000); }
 const SVG = {
+  ak47: '<svg viewBox="0 0 64 64"><rect x="14" y="26" width="26" height="7" fill="#2a2a2e"/><rect x="40" y="27" width="20" height="3" fill="#555"/><rect x="36" y="26" width="12" height="6" fill="#8a4a1e"/><path d="M2 28 l12-2 v8 l-12 4z" fill="#8a4a1e"/><path d="M24 33 l7 0 l4 14 l-6 1z" fill="#3a3a3e"/><path d="M16 33 h5 l-2 9 h-5z" fill="#8a4a1e"/></svg>',
+  m416: '<svg viewBox="0 0 64 64"><rect x="14" y="25" width="28" height="8" fill="#1e1e20"/><rect x="42" y="27" width="18" height="3" fill="#555"/><rect x="16" y="21" width="24" height="3" fill="#333"/><rect x="2" y="26" width="12" height="6" fill="#2e2e32"/><rect x="26" y="33" width="6" height="13" fill="#2e2e32"/><path d="M16 33 h5 l-2 9 h-5z" fill="#2e2e32"/></svg>',
   tornavida: '<svg viewBox="0 0 64 64"><rect x="6" y="26" width="24" height="12" rx="5" fill="#d8a018" stroke="#6a4a08" stroke-width="2"/><rect x="30" y="30" width="26" height="4" fill="#9a9a9a"/><path d="M56 29 l5 3 -5 3z" fill="#9a9a9a"/></svg>',
   silah: '<svg viewBox="0 0 64 64"><path d="M8 22 h46 v10 h-30 l-4 4 l-4 14 h-10 l4-16 l-2-2z" fill="#2a2a2e" stroke="#777" stroke-width="2"/><rect x="50" y="20" width="8" height="5" fill="#555"/></svg>',
   kirmizi_anahtar: '<svg viewBox="0 0 64 64"><circle cx="18" cy="32" r="10" fill="none" stroke="#d42a1e" stroke-width="6"/><path d="M28 30 h28 v4 h-4 v8 h-5 v-8 h-4 v6 h-5 v-6 h-10z" fill="#d42a1e"/></svg>',
@@ -910,6 +950,9 @@ const SVG = {
   sigorta: '<svg viewBox="0 0 64 64"><rect x="16" y="24" width="32" height="16" rx="3" fill="#e8e2d0"/><rect x="8" y="22" width="9" height="20" rx="2" fill="#c8a350"/><rect x="47" y="22" width="9" height="20" rx="2" fill="#c8a350"/><path d="M28 27 l6 0 -4 5 5 0 -8 7 2-5 -4 0z" fill="#d42a1e"/></svg>',
 };
 const ICON = {
+  sun: '<svg viewBox="0 0 64 64" width="36"><circle cx="32" cy="32" r="11" fill="#ffd34a"/><g stroke="#ffd34a" stroke-width="4" stroke-linecap="round"><path d="M32 6v8M32 50v8M6 32h8M50 32h8M13 13l6 6M45 45l6 6M13 51l6-6M45 19l6-6"/></g></svg>',
+  ak47: '<svg viewBox="0 0 64 64" width="44"><rect x="14" y="26" width="26" height="7" fill="#3a3a3e"/><rect x="40" y="27" width="20" height="3" fill="#777"/><rect x="36" y="26" width="12" height="6" fill="#a05a22"/><path d="M2 28 l12-2 v8 l-12 4z" fill="#a05a22"/><path d="M24 33 l7 0 l4 14 l-6 1z" fill="#4a4a4e"/></svg>',
+  m416: '<svg viewBox="0 0 64 64" width="44"><rect x="14" y="25" width="28" height="8" fill="#3a3a3e"/><rect x="42" y="27" width="18" height="3" fill="#777"/><rect x="16" y="21" width="24" height="3" fill="#555"/><rect x="2" y="26" width="12" height="6" fill="#4a4a4e"/><rect x="26" y="33" width="6" height="13" fill="#4a4a4e"/></svg>',
   ammo: '<svg viewBox="0 0 64 64" width="36"><rect x="22" y="22" width="9" height="30" fill="#b07d2c"/><path d="M22 22 q4.5-14 9 0z" fill="#e7c46a"/><rect x="34" y="22" width="9" height="30" fill="#b07d2c"/><path d="M34 22 q4.5-14 9 0z" fill="#e7c46a"/></svg>',
   shoe: '<svg viewBox="0 0 64 64" width="36"><path d="M10 40 v-16 h14 l4 8 l22 6 q6 2 6 8 h-46z" fill="#8a6a4a"/></svg>',
   light: '<svg viewBox="0 0 64 64" width="36"><rect x="8" y="27" width="22" height="10" rx="2" fill="#777"/><path d="M30 24 h8 l6 -6 v28 l-6-6 h-8z" fill="#aaa"/><path d="M46 20 l14-6 M46 32 h16 M46 44 l14 6" stroke="#ffe080" stroke-width="3"/></svg>',
@@ -951,6 +994,7 @@ function updateHand() {
   const t = inv[selected]; if (!t) return;
   handMesh = itemMesh(t); handMesh.position.set(0, 0, 0);
   if (t === 'silah') { handMesh.rotation.set(0, Math.PI / 2, 0); handMesh.scale.setScalar(1.3); }
+  else if (GUNS[t]) { handMesh.rotation.set(0, Math.PI / 2 + 0.04, 0); handMesh.scale.setScalar(0.85); handMesh.position.set(0.02, -0.03, -0.05); }
   else if (t === 'tornavida') { handMesh.rotation.set(0, Math.PI / 2 + 0.3, 0.2); handMesh.scale.setScalar(1.0); }
   else if (t === 'mermi') { }
   else { handMesh.rotation.set(0.4, 0.6, 0); handMesh.scale.setScalar(1.8); }
@@ -1133,27 +1177,31 @@ function unhide() {
 // --- Ateş ---
 let fireCd = 0, recoil = 0;
 function fire() {
-  if (held() !== 'silah') { if (state === 'play' && inv.includes('silah')) toast('Önce tabancayı eline al.', 1.4); return; }
+  const g = GUNS[held()];
+  if (!g) { if (state === 'play' && inv.some(x => GUNS[x])) toast('Önce silahını eline al.', 1.4); return; }
   if (fireCd > 0) return;
-  fireCd = 0.55;
-  if (ammo <= 0) { sfx.empty(); toast('Mermi yok! Evde mermi kutusu ara.', 1.6); return; }
-  ammo--; renderHotbar(); sfx.gunshot(); recoil = 1; muzzle.intensity = 25;
-  makeNoise(camera.position.clone(), 45);
+  fireCd = g.rate;
+  if (ammo <= 0) { sfx.empty(); toast('Mermi yok! Evde mermi kutusu ara.', 1.6); keys.fire = false; return; }
+  ammo--; renderHotbar(); sfx[g.snd](); recoil = g.kick; muzzle.intensity = 25;
+  pitch = clamp(pitch + g.climb, -1.45, 1.45); yaw += (Math.random() - 0.5) * g.climb * 0.6;
+  makeNoise(camera.position.clone(), g.noise);
   const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+  dir.x += (Math.random() - 0.5) * g.spread * 2; dir.y += (Math.random() - 0.5) * g.spread * 2; dir.z += (Math.random() - 0.5) * g.spread * 2; dir.normalize();
   const o = camera.position.clone();
-  for (let s = 0.2; s < 30; s += 0.1) {
+  for (let s = 0.2; s < 32; s += 0.1) {
     const x = o.x + dir.x * s, y = o.y + dir.y * s, z = o.z + dir.z * s;
     const L = y > LH ? 1 : 0;
     if (cellAt(L, Math.floor(x / CELL), Math.floor(z / CELL)) === '#') break;
     const d = doorAt(L, Math.floor(x / CELL), Math.floor(z / CELL));
     if (d && !d.open) { const sl = doorSlab(d); if (x > sl[0] && x < sl[2] && z > sl[1] && z < sl[3]) break; }
     if (y < L * LH - 0.05) break;
-    if (enemy.stun <= 0 && Math.hypot(x - enemy.pos.x, z - enemy.pos.z) < 0.42 && y > enemy.y && y < enemy.y + 2.35) { stunEnemy(); return; }
+    if (enemy.stun <= 0 && Math.hypot(x - enemy.pos.x, z - enemy.pos.z) < 0.42 && y > enemy.y && y < enemy.y + 2.35) { stunEnemy(g.stun); return; }
     if (dog.stun <= 0 && Math.hypot(x - dog.pos.x, z - dog.pos.z) < 0.5 && y > dog.pos.y && y < dog.pos.y + 0.9) { dog.stun = 45; sfx.whimper(spatial(dog.pos)); toast('Köpek uyudu.'); return; }
   }
 }
-function stunEnemy() {
-  enemy.stun = 25; enemy.state = 'stunned'; enemy.path = [];
+function stunEnemy(t = 25) {
+  enemy.aimT = 0; warden.flashMesh.visible = false;
+  enemy.stun = t; enemy.state = 'stunned'; enemy.path = [];
   sfx.groan(spatial(new THREE.Vector3(enemy.pos.x, enemy.y + 1.5, enemy.pos.z), 40));
   goldThisRun += 25; Shop.addGold(save, 25);
   toast('Bekçi bayıldı! Kaç! (+25 altın)');
@@ -1161,7 +1209,8 @@ function stunEnemy() {
 
 // =================== OYUN AKIŞI ===================
 function resetDay() {
-  player.pos.copy(SPAWN); player.y = 0; player.hidden = null; player.crouch = false;
+  player.pos.copy(SPAWN); player.y = 0; player.hidden = null; player.crouch = false; player.hp = 100; player.hurtT = 99;
+  enemy.aimT = 0; enemy.shotCd = 3; enemy.flashT = 0;
   $('hideOverlay').classList.add('hidden');
   yaw = -Math.PI / 2; pitch = 0;
   enemy.pos.set(ENEMY_SPAWN.x, 0, ENEMY_SPAWN.z); enemy.y = ENEMY_SPAWN.y; enemy.state = 'patrol'; enemy.path = []; enemy.stun = 0; enemy.wait = 3;
@@ -1187,6 +1236,10 @@ function newGame() {
   }
   fuseBox.powered = false; fuseBox.fuse.visible = false; fuseBox.led.material.color.set(0xff2010);
   for (const b of [bulbBoiler, bulbExit]) { b.off = true; b.l.intensity = 0; b.b.material = mat.black; }
+  applyDaylight(Shop.has(save, 'gun_isigi'));
+  let slot = 0;
+  for (const w of ['ak47', 'm416']) if (Shop.has(save, w)) { inv[slot++] = w; ammo = MAX_AMMO; }
+  if (slot) selected = 0;
   placeItems(); resetDay(); updateHand(); renderHotbar();
   $('dayLbl').textContent = `${day}. GÜN`;
   startPlay();
@@ -1216,7 +1269,7 @@ function startPlay() {
 function lockPointer() { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch { } }
 function pauseGame() {
   if (state !== 'play') return;
-  state = 'paused'; showScreen('pause'); keys.use = false; shutUp();
+  state = 'paused'; showScreen('pause'); keys.use = false; keys.fire = false; shutUp();
   if (document.pointerLockElement) document.exitPointerLock();
 }
 function caught() {
@@ -1337,6 +1390,16 @@ function updateEnemy(dt) {
     enemy.state = 'chase'; enemy.lastSeen = gameTime;
     enemy.lastKnown.set(player.pos.x, player.y, player.pos.z);
   }
+  // Tüfekle nişan alma / ateş
+  enemy.shotCd = (enemy.shotCd ?? 2) - dt;
+  const pdist = Math.hypot(player.pos.x - enemy.pos.x, player.pos.z - enemy.pos.z);
+  if (enemy.aimT > 0) {
+    enemy.aimT -= dt;
+    enemy.yaw = Math.atan2(player.pos.x - enemy.pos.x, player.pos.z - enemy.pos.z);
+    if (enemy.aimT <= 0) wardenShoot(sees, pdist);
+  } else if (state === 'play' && sees && enemy.state === 'chase' && enemy.shotCd <= 0 && pdist > 2.2 && pdist < 12) {
+    enemy.aimT = 0.9; sfx.pump(spatial(new THREE.Vector3(enemy.pos.x, enemy.y + 1.5, enemy.pos.z), 25));
+  }
   let speed = 1.5;
   if (enemy.state === 'chase') {
     speed = 3.25;
@@ -1372,7 +1435,8 @@ function updateEnemy(dt) {
   speed *= DIFF[diff].spd * enemy.speedMul;
   // Hareket
   let moving = false;
-  if (enemy.wait2 > 0) enemy.wait2 -= dt;
+  if (enemy.aimT > 0) { /* nişan alırken durur */ }
+  else if (enemy.wait2 > 0) enemy.wait2 -= dt;
   else if (enemy.state === 'chase' && sees && Math.hypot(player.pos.x - enemy.pos.x, player.pos.z - enemy.pos.z) < 2.2 && Math.abs(player.y - enemy.y) < 1.2) {
     moving = moveEnemyToward(player.pos.x, player.pos.z, speed, dt);
   } else if (enemy.path.length) {
@@ -1393,7 +1457,10 @@ function updateEnemy(dt) {
   } else enemy.anim *= 0.9;
   const sw = Math.sin(enemy.anim) * (moving ? 0.55 : 0);
   warden.legs[0].rotation.x = sw; warden.legs[1].rotation.x = -sw;
-  warden.arms[0].rotation.x = -sw * 0.8; warden.arms[1].rotation.x = enemy.state === 'chase' ? -1.2 : sw * 0.8;
+  const aiming = enemy.aimT > 0 || enemy.flashT > 0;
+  warden.arms[0].rotation.x = aiming ? -1.35 : -sw * 0.8; warden.arms[1].rotation.x = aiming ? -1.35 : enemy.state === 'chase' ? -0.9 : 0.15 + sw * 0.5;
+  warden.arms[0].rotation.z = aiming ? -0.35 : 0;
+  enemy.flashT = (enemy.flashT || 0) - dt; if (enemy.flashT <= 0) { warden.flashMesh.visible = false; warden.gunFlash.intensity = 0; }
   warden.body.position.y = Math.abs(Math.cos(enemy.anim)) * 0.04;
   warden.head.rotation.y = enemy.state === 'investigate' && !enemy.path.length ? Math.sin(gameTime * 2) * 0.6 : 0;
   setJaw(enemy.state === 'chase' ? 0.5 + Math.sin(gameTime * 9) * 0.3 : 0.08);
@@ -1404,6 +1471,33 @@ function updateEnemy(dt) {
     if (!player.hidden && dh < 1.05 && Math.abs(player.y - enemy.y) < 1.2) caught();
     if (player.hidden && player.hideSeen && Math.hypot(player.hidden.x - enemy.pos.x, player.hidden.z - enemy.pos.z) < 1.9) caught();
   }
+}
+function wardenShoot(sees, dist) {
+  const gp = new THREE.Vector3(); warden.gunTip.getWorldPosition(gp);
+  sfx.shotgun(spatial(gp, 45));
+  warden.flashMesh.visible = true; warden.gunFlash.intensity = 30; enemy.flashT = 0.08;
+  enemy.shotCd = 3.2 + Math.random() * 1.5;
+  if (!sees || player.hidden || state !== 'play') return;
+  let p = clamp(1.15 - dist / 11, 0.15, 0.95);
+  const moving = Math.hypot(joy.x, joy.y) > 0.2 || keys.w || keys.a || keys.s || keys.d;
+  if (moving && (keys.shift || touchRun)) p *= 0.55; else if (moving) p *= 0.8;
+  if (player.crouch) p *= 0.8;
+  if (Math.random() < p) damagePlayer(DIFF[diff].dmg);
+  else { sfx.burst({ dur: 0.08, type: 'highpass', freq: 3000, vol: 0.3 }); toast('Iskaladı! Koş!', 1.2); }
+}
+function damagePlayer(n) {
+  player.hp -= n; player.hurtT = 0; sfx.hurt();
+  $('flashW').style.transition = 'none'; $('flashW').style.background = '#900'; $('flashW').style.opacity = 0.55;
+  setTimeout(() => { $('flashW').style.transition = 'opacity .5s'; $('flashW').style.opacity = 0; }, 60);
+  recoil = 1.5;
+  if (player.hp <= 0) { player.hp = 0; caught(); }
+  else toast(`Vuruldun! Can: ${Math.round(player.hp)}`, 1.5);
+}
+function updateHealth(dt) {
+  player.hurtT = (player.hurtT ?? 99) + dt;
+  if (player.hurtT > 5 && player.hp < 100) player.hp = Math.min(100, player.hp + dt * 4);
+  $('hpFill').style.width = player.hp + '%';
+  $('hpFill').style.background = player.hp > 50 ? '#6fbf4a' : player.hp > 25 ? '#e0b34a' : '#d23a2a';
 }
 function moveEnemyToward(tx, tz, speed, dt) {
   const dx = tx - enemy.pos.x, dz = tz - enemy.pos.z, d = Math.hypot(dx, dz);
@@ -1547,6 +1641,8 @@ function loop() {
   if (state === 'play') {
     gameTime += dt; fireCd -= dt;
     updatePlayer(dt);
+    if (keys.fire && GUNS[held()] && GUNS[held()].auto) fire();
+    updateHealth(dt);
     camera.rotation.set(pitch + recoil * 0.06, yaw, 0, 'YXZ');
     recoil *= 0.82; muzzle.intensity *= 0.6;
     target = player.hidden ? null : findTarget();
@@ -1597,7 +1693,7 @@ addEventListener('keydown', e => {
   if (state === 'play') {
     keys[k] = true;
     if (k === 'e') keys.use = true;
-    if (k === 'f') fire();
+    if (k === 'f') { keys.fire = true; fire(); }
     if (k === 'q' || k === 'g') dropHeld();
     if (k === 'c' || k === 'control') player.crouch = !player.crouch;
     if (k === 'l') toggleLight();
@@ -1606,14 +1702,14 @@ addEventListener('keydown', e => {
     if (/^[1-8]$/.test(k)) selectSlot(+k - 1);
   } else if (state === 'bag' && (k === 'tab' || k === 'i' || k === 'escape')) closeBag();
 });
-addEventListener('keyup', e => { const k = e.key.toLowerCase(); keys[k] = false; if (k === 'e') keys.use = false; });
+addEventListener('keyup', e => { const k = e.key.toLowerCase(); keys[k] = false; if (k === 'e') keys.use = false; if (k === 'f') keys.fire = false; });
 canvas.addEventListener('mousedown', e => {
   if (state !== 'play' || isTouch) return;
   if (!document.pointerLockElement) { lockPointer(); return; }
-  if (e.button === 0) fire();
+  if (e.button === 0) { keys.fire = true; fire(); }
   if (e.button === 2) keys.use = true;
 });
-addEventListener('mouseup', e => { if (e.button === 2) keys.use = false; });
+addEventListener('mouseup', e => { if (e.button === 2) keys.use = false; if (e.button === 0) keys.fire = false; });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('mousemove', e => {
   if (state !== 'play' || !document.pointerLockElement) return;
@@ -1653,13 +1749,13 @@ if (isTouch) {
     b.addEventListener('touchstart', e => {
       e.preventDefault(); if (state !== 'play') return;
       if (act === 'use') keys.use = true;
-      if (act === 'fire') fire();
+      if (act === 'fire') { keys.fire = true; fire(); }
       if (act === 'run') { touchRun = !touchRun; b.classList.toggle('on', touchRun); }
       if (act === 'crouch') { player.crouch = !player.crouch; b.classList.toggle('on', player.crouch); }
       if (act === 'drop') dropHeld();
       if (act === 'light') toggleLight();
     }, { passive: false });
-    b.addEventListener('touchend', e => { e.preventDefault(); if (act === 'use') keys.use = false; }, { passive: false });
+    b.addEventListener('touchend', e => { e.preventDefault(); if (act === 'use') keys.use = false; if (act === 'fire') keys.fire = false; }, { passive: false });
   }
 }
 
@@ -1670,10 +1766,12 @@ let shopReturn = 'menu';
 function renderShop() {
   refreshGold();
   $('shopUp').innerHTML = Shop.UPGRADES.map(u => {
-    const own = Shop.has(save, u.id);
-    return `<div class="card ${own ? 'owned' : ''}"><div class="ic">${ICON[u.icon]}</div><h4>${u.name}</h4><p>${u.desc}</p><button data-buy="${u.id}">${own ? 'Sahipsin' : u.price + ' altın'}</button></div>`;
+    const own = Shop.owns(save, u.id), on = Shop.has(save, u.id);
+    const label = own ? (on ? 'Açık (kapatmak için dokun)' : 'Kapalı (açmak için dokun)') : Shop.TEST_MODE ? `<s>${u.price}</s> Ücretsiz al` : u.price + ' altın';
+    return `<div class="card ${own ? 'owned' : ''} ${own && !on ? 'off' : ''}">${u.weapon ? '<span class="tag">Silah</span>' : ''}<div class="ic">${ICON[u.icon]}</div><h4>${u.name}</h4><p>${u.desc}</p><button data-buy="${u.id}">${label}</button></div>`;
   }).join('');
-  $('shopGold').innerHTML = Shop.GOLD_PACKS.map(p => `<div class="card">${p.tag ? `<span class="tag">${p.tag}</span>` : ''}<div class="ic">${ICON.gold}</div><div class="goldBig">${p.gold.toLocaleString('tr-TR')} altın</div><p>Gerçek parayla satın alma</p><button data-pack="${p.id}">${p.price}</button></div>`).join('');
+  $('shopGold').innerHTML = Shop.GOLD_PACKS.map(p => `<div class="card">${p.tag ? `<span class="tag">${p.tag}</span>` : ''}<div class="ic">${ICON.gold}</div><div class="goldBig">${p.gold.toLocaleString('tr-TR')} altın</div><p>${Shop.TEST_MODE ? 'Test modu: dokununca hemen hesabına eklenir' : 'Gerçek parayla satın alma'}</p><button data-pack="${p.id}">${Shop.TEST_MODE ? `<s>${p.price}</s> Ücretsiz al` : p.price}</button></div>`).join('');
+  $('testBanner').classList.toggle('hidden', !Shop.TEST_MODE);
 }
 $('shop').addEventListener('click', async e => {
   const tab = e.target.closest('[data-tab]');
@@ -1683,6 +1781,7 @@ $('shop').addEventListener('click', async e => {
     $('shopMsg').textContent = ''; sfx.ui(); return;
   }
   const buy = e.target.closest('[data-buy]');
+  if (buy && Shop.owns(save, buy.dataset.buy)) { const on = Shop.toggle(save, buy.dataset.buy); $('shopMsg').textContent = on ? 'Açıldı. Yeni oyunda geçerli olur.' : 'Kapatıldı. Yeni oyunda geçerli olur.'; sfx.ui(); renderShop(); return; }
   if (buy) { const r = Shop.buyUpgrade(save, buy.dataset.buy); $('shopMsg').textContent = r.msg; if (r.ok) sfx.coin(); else sfx.denied(); renderShop(); return; }
   const pack = e.target.closest('[data-pack]');
   if (pack) {
