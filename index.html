@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>KAFES — Bekçinin Evi</title>
+<meta name="claude:search" content="Birinci şahıs 3D korku kaçış oyunu: bodrumdaki bir hücrede uyanıp beş gün içinde Bekçinin evinden kaçmaya çalışırsın. Sırt çantası, tabanca ve 25 mermi, tornavida, anahtarlar ve sigorta ile kilitli kapıları açarsın; köpek ve hayalet kız seni ele verebilir. Karanlık, fenerle aydınlanan bir ev; mağaza ve geliştirmeler içerir. Saklambaç tarzı gizlilik ve bulmaca kaçış oyunu.">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<!-- OYUN İÇİ ARAYÜZ -->
+<div id="hud" class="hidden">
+  <div id="topbar">
+    <span id="dayLbl">1. GÜN</span>
+    <span id="ammoLbl"><i class="bullet"></i><b id="ammoNum">0</b>/25</span>
+  </div>
+  <div id="cross"></div>
+  <div id="prompt"></div>
+  <div id="progress"><div id="progressFill"></div></div>
+  <div id="toast"></div>
+  <div id="checklist" class="hidden"></div>
+  <div id="hotbar"></div>
+  <div id="vignette"></div>
+  <div id="hideOverlay" class="hidden"><div class="slats"></div><p>Dolabın içinde saklanıyorsun…<br><small>Çıkmak için Etkileşim (E)</small></p></div>
+  <button id="btnPause" class="hudBtn" aria-label="Duraklat">II</button>
+  <button id="btnBag" class="hudBtn" aria-label="Sırt çantası"><span class="bagIco"></span></button>
+</div>
+
+<!-- DOKUNMATİK KONTROLLER -->
+<div id="touch" class="hidden">
+  <div id="lookZone"></div>
+  <div id="joy"><div id="joyKnob"></div></div>
+  <div id="tbtns">
+    <button data-act="use" class="tb big">EL</button>
+    <button data-act="fire" class="tb big red">ATEŞ</button>
+    <button data-act="run" class="tb">KOŞ</button>
+    <button data-act="crouch" class="tb">EĞİL</button>
+    <button data-act="drop" class="tb">BIRAK</button>
+    <button data-act="light" class="tb">FENER</button>
+  </div>
+</div>
+
+<div id="flashW"></div>
+<div id="fade"></div>
+<div id="bigText"></div>
+
+<!-- ANA MENÜ -->
+<div id="menu" class="screen">
+  <div class="menuInner">
+    <h1>KAFES</h1>
+    <h2>Bekçinin Evi</h2>
+    <p class="story">Bodrumdaki demir hücrede uyandın. Bekçi yukarıda dolaşıyor, köpeği kapının önünde, bodrumda da biri fısıldıyor. <b>5 günün var.</b> Sessiz ol, eşyaları topla, kaç.</p>
+    <div class="goldBox">Altın: <b class="goldNum">0</b></div>
+    <div class="diff">
+      <button data-diff="kolay">Kolay</button>
+      <button data-diff="normal">Normal</button>
+      <button data-diff="zor">Zor</button>
+    </div>
+    <button id="btnPlay" class="main">OYNA</button>
+    <div class="row">
+      <button id="btnShop">MAĞAZA</button>
+      <button id="btnHow">NASIL OYNANIR</button>
+    </div>
+    <button id="btnMute" class="small">Ses: Açık</button>
+  </div>
+</div>
+
+<!-- NASIL OYNANIR -->
+<div id="howto" class="screen hidden">
+  <div class="panel">
+    <h3>Nasıl oynanır</h3>
+    <ul>
+      <li><b>Amaç:</b> Ana kapıdan kaç. Bunun için <b>Ana Kapı Anahtarı</b>, kapıdaki vidalı plakayı sökmek için <b>Tornavida</b> ve elektronik kilit için bodrumdaki kutuya takılacak <b>Sigorta</b> gerekir.</li>
+      <li><b>Hücre:</b> Hücrenin kapısı vidalı. Tornavidayı eline al, kapıya bakıp Etkileşim'e <b>basılı tut</b>.</li>
+      <li><b>Sırt çantası:</b> Eşyalar çantaya girer. Kullanmak için eşyayı eline al (1–8 tuşları, fare tekerleği ya da alttaki bölmeler).</li>
+      <li><b>Silah:</b> En fazla <b>25 mermi</b> taşırsın. Mermi kutuları evin her yerine dağılmış. Vurduğun Bekçi bir süre bayılır, köpek uyur.</li>
+      <li><b>Ses:</b> Koşmak, kapılar, gıcırdayan tahtalar ve silah sesi Bekçiyi çağırır. Köpek seni görürse havlar.</li>
+      <li><b>Soluk Kız:</b> Bodrumda belirir. Ona uzun süre bakarsan çığlık atar.</li>
+      <li><b>Saklan:</b> Dolaplara girip saklanabilirsin. Bekçi girerken görürse seni bulur.</li>
+    </ul>
+    <div class="keys">
+      <span><kbd>W A S D</kbd> yürü</span><span><kbd>Fare</kbd> bak</span><span><kbd>Shift</kbd> koş</span><span><kbd>C</kbd> eğil</span>
+      <span><kbd>E</kbd> etkileşim</span><span><kbd>Sol tık / F</kbd> ateş</span><span><kbd>Q</kbd> bırak</span><span><kbd>Tab / I</kbd> çanta</span>
+      <span><kbd>L</kbd> fener</span><span><kbd>Esc</kbd> duraklat</span>
+    </div>
+    <button class="back">GERİ</button>
+  </div>
+</div>
+
+<!-- MAĞAZA -->
+<div id="shop" class="screen hidden">
+  <div class="panel wide">
+    <div class="shopHead"><h3>Mağaza</h3><div class="goldBox">Altın: <b class="goldNum">0</b></div></div>
+    <div class="tabs"><button data-tab="up" class="on">Geliştirmeler</button><button data-tab="gold">Altın satın al</button></div>
+    <div id="shopUp" class="grid"></div>
+    <div id="shopGold" class="grid hidden"></div>
+    <p id="shopMsg"></p>
+    <p class="note">Altın kazan: kaçınca 300 + kalan her gün için 100, Bekçiyi bayıltınca 25.</p>
+    <button class="back">GERİ</button>
+  </div>
+</div>
+
+<!-- SIRT ÇANTASI -->
+<div id="bag" class="screen hidden">
+  <div class="panel bagPanel">
+    <h3>Sırt çantası</h3>
+    <div class="bagArt">
+      <div class="strap l"></div><div class="strap r"></div>
+      <div class="bagBody"><div class="flap"></div><div id="bagSlots"></div></div>
+    </div>
+    <div class="ammoRow"><span>Mermi <b id="bagAmmo">0</b> / 25</span><div id="bullets"></div></div>
+    <p id="bagDesc">Bir eşyaya dokunup eline al.</p>
+    <button class="back">KAPAT</button>
+  </div>
+</div>
+
+<!-- DURAKLAT -->
+<div id="pause" class="screen hidden">
+  <div class="panel">
+    <h3>Duraklatıldı</h3>
+    <button id="btnResume" class="main">DEVAM</button>
+    <button id="btnPauseShop">MAĞAZA</button>
+    <button id="btnPauseMute">Ses: Açık</button>
+    <button id="btnQuit">ANA MENÜ</button>
+  </div>
+</div>
+
+<!-- SON -->
+<div id="endScreen" class="screen hidden">
+  <div class="panel">
+    <h3 id="endTitle"></h3>
+    <p id="endText"></p>
+    <button id="btnAgain" class="main">TEKRAR OYNA</button>
+    <button id="btnEndMenu">ANA MENÜ</button>
+  </div>
+</div>
+
+<script type="module" src="game.js"></script>
+</body>
+</html>
