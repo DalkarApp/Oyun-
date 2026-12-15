@@ -2529,7 +2529,7 @@ function loop() {
   } else if (state === 'caught') {
     caughtT += dt;
     const c = catcher, m = c.model, dir = V(0, 0, 0); camera.getWorldDirection(dir); dir.y = 0; dir.normalize();
-    const d = Math.max(c.id === 'dog' ? 0.5 : 0.62, 1.3 - caughtT * 2);
+    const d = Math.max(c.id === 'dog' ? 0.85 : 0.95, 1.8 - caughtT * 2);
     m.group.visible = true;
     m.group.position.set(camera.position.x + dir.x * d, camera.position.y - (m.faceY || 2.25), camera.position.z + dir.z * d);
     m.group.rotation.set(0, Math.atan2(-dir.x, -dir.z), 0);

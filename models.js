@@ -75,7 +75,7 @@ export function makeWarden() {
   for (let i = -3; i <= 3; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12 + Math.random() * 0.05, 5), toothM); t.rotation.x = Math.PI; t.position.set(i * 0.075, 0.02, -0.02 - Math.abs(i) * 0.012); upper.add(t); }
   for (let i = -2; i <= 2; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 5), toothM); t.position.set(i * 0.08 + 0.03, -0.03, -0.02 - Math.abs(i) * 0.012); lower.add(t); }
   const setJaw = open => { mouth.scale.y = 0.07 + open * 0.16; lower.position.y = mouth.position.y - open * 0.22; };
-  const R = { group: g, body, torso, legs, arms, head, setJaw, gunTip, gunFlash, flashMesh, faceY: 1.86, faceDist: 0.62 };
+  const R = { group: g, body, torso, legs, arms, head, setJaw, gunTip, gunFlash, flashMesh, faceY: 1.72, faceDist: 0.62 };
   wearArt(R, 'bekci', { height: 2.05, tilt: () => body.rotation.x, roll: () => head.rotation.z * 0.12 });
   return R;
 }
@@ -291,7 +291,7 @@ export function makeDaughter() {
     const a = (i / 22) * Math.PI * 1.0 + Math.PI * 0.5, len = 0.45 + Math.random() * 0.4; // yalnız arka ve yanlar: yüz görünsün
     const st = box(0.03, len, 0.012, hair, Math.sin(a) * 0.12, 0.06 - len / 2, Math.cos(a) * 0.11); st.rotation.y = a; head.add(st);
   }
-  const R = { group: g, body, torso, legs, arms, head, faceY: 1.5, faceDist: 0.5 };
+  const R = { group: g, body, torso, legs, arms, head, faceY: 1.45, faceDist: 0.5 };
   wearArt(R, 'kiz', { height: 1.65, tilt: () => body.rotation.x, roll: () => (head.rotation.z - 0.35) * 0.15 });
   return R;
 }
@@ -328,7 +328,7 @@ export function makeGravedigger() {
   for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), eyeM); e.position.copy(sackGeo.userData.surface(s * 0.33, 0.12, 0.93).multiplyScalar(0.985)); e.scale.z = 0.4; s4.add(e); const pu = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: 0x200000 })); pu.position.copy(sackGeo.userData.surface(s * 0.33, 0.12, 0.93).multiplyScalar(1.01)); s4.add(pu); }
   // kanca ve ip
   head.add(cyl(0.012, 0.012, 0.5, M({ color: 0x6a5a3a }), 0, -0.35, 0.18, 5));
-  const R = { group: g, body, torso, legs, arms, head, faceY: 2.0, faceDist: 0.65 };
+  const R = { group: g, body, torso, legs, arms, head, faceY: 1.9, faceDist: 0.65 };
   wearArt(R, 'mezarci', { height: 2.2, tilt: () => body.rotation.x, roll: () => head.rotation.z * 0.12 });
   return R;
 }
@@ -413,7 +413,7 @@ export function makeHag(kind) {
     for (let f = 0; f < 4; f++) { const fi = box(0.016, 0.28, 0.016, m.skin, (f - 1.5) * 0.03, -0.14, 0.02); fi.rotation.x = 0.3; hand.add(fi); }
     a.rotation.x = -1.25; a.rotation.z = s * 0.12; arms.push(a);
   }
-  const R = { group: g, body, head, arms, faceY: 2.08, faceDist: 0.5 };
+  const R = { group: g, body, head, arms, faceY: 2.05, faceDist: 0.5 };
   R.kind = kind || HAG_KINDS[Math.floor(Math.random() * 3)];
   wearArt(R, R.kind, { height: 2.3, roll: () => head.rotation.z * 0.12 });
   return R;
