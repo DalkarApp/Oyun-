@@ -28,7 +28,7 @@ ve `http://localhost:8000` adresini aç. Telefonda yatay oynanır.
 - `maps.js`: 4 katlı ev ve bahçe haritası, eşya noktaları, mobilyalar
 - `village.js`: Davutlu köyü (yaklaşık 300 × 630 m): yol, evler, lambalar, meydan, çeşme, muhtarlık, köy mezarlığı, çarpışma
 - `models.js`: karakter (Kara Gelin, oyuncu dahil), araba, drone ve eşya modelleri
-- `sprites.js` + `chars/`: 3D karakterler (Bekçi, Kızı, Karabaş, Mezarcı, Mezar Ruhu, Kara Gelin: normal, bataklık, yanmış). Gövdeler çizimlerin ön ve yan silüetlerinden oyulmuş 3D ağlardır (`*.mesh`); yüzey 4 yönün çizimiyle boyanır; bacak, kol, kafa, gövde, kuyruk ve çene 3D olarak hareket eder.
+- `sprites.js` + `chars/`: 3D karakterler (Bekçi, Kızı, Karabaş, Mezarcı, Mezar Ruhu, Kara Gelin: normal, bataklık, yanmış). Gövdeler çizimlerin ön ve yan silüetlerinden oyulmuş 3D ağlardır (`chars/<isim>.json`); yüzey 4 yönün çizimiyle boyanır; bacak, kol, kafa, gövde, kuyruk ve çene 3D olarak hareket eder.
 - `faces.js`: prosedürel yüz dokuları
 - `sound.js`: Web Audio ile üretilen tüm ses efektleri
 - `shop.js`: mağaza ve kayıt (şu an TEST_MODE: her şey ücretsiz; ödeme `odemeBaslat` içine bağlanacak)

@@ -1,5 +1,5 @@
 // DUYULAN SES — 3D karakterler.
-// Her karakterin gövdesi, çizimlerinin ön ve yan silüetlerinden oyulmuş gerçek bir 3D ağdır (chars/*.mesh).
+// Her karakterin gövdesi, çizimlerinin ön ve yan silüetlerinden oyulmuş gerçek bir 3D ağdır (chars/*.json).
 // Yüzeyi, aynı çizimlerin ön / arka / sağ / sol hâlleri yüzeyin baktığı yöne göre harmanlanarak boyanır.
 // Bacaklar, kollar, kafa, gövde (köpekte kuyruk ve çene) köşe gölgelendiricide 3D olarak döndürülür.
 import * as THREE from 'three';
@@ -21,7 +21,9 @@ function tex(url) {
 function geometry(key) {
   if (geoCache[key]) return geoCache[key];
   const g = new THREE.BufferGeometry();
-  fetch(`chars/${key}.mesh`).then(r => r.arrayBuffer()).then(buf => {
+  fetch(`chars/${key}.json`).then(r => r.json()).then(j => {
+    const bin = atob(j.mesh), buf = new ArrayBuffer(bin.length), u8 = new Uint8Array(buf);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     const [nv, ni] = new Uint32Array(buf, 0, 2);
     const p16 = new Int16Array(buf, 8, nv * 3);
     const w8 = new Int8Array(buf, 8 + nv * 6, nv * 4);
