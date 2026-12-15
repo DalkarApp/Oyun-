@@ -347,6 +347,33 @@ export class Sound {
   coin() { this.tone({ type: 'square', f0: 988, dur: 0.08, vol: 0.08 }); this.tone({ type: 'square', f0: 1319, dur: 0.25, vol: 0.08, delay: 0.08 }); }
   dayBell() { [196, 185].forEach((f, i) => this.tone({ f0: f, dur: 2.5, vol: 0.25, delay: i * 1.2 })); }
 
+  // ---- DAVUTLU: köy, sürü ve daha korkunç sesler ----
+  horde(o = {}) { // yüzlerce boğuk sesten oluşan inleme korosu
+    const v = o.vol ?? 1;
+    for (let i = 0; i < 9; i++) this.voice({ f0: 90 + Math.random() * 260, f1: 70 + Math.random() * 200, dur: 3 + Math.random() * 3, formants: [400 + Math.random() * 500, 900 + Math.random() * 600, 2500], vol: 0.09 * v, pan: (Math.random() - 0.5) * 1.6, attack: 0.8 + Math.random(), vib: 10 + Math.random() * 30, rough: 0.05, breath: 0.6, dist: 10, delay: Math.random() * 1.5 });
+    this.tone({ f0: 36, f1: 30, dur: 6, vol: 0.4, attack: 1.5 });
+    for (let i = 0; i < 5; i++) this.burst({ dur: 1.4, type: 'bandpass', freq: 1800 + Math.random() * 2500, q: 5, vol: 0.1 * v, pan: (Math.random() - 0.5) * 2, attack: 0.5, delay: i * 0.9 });
+  }
+  headHit() { // kafaya darbe + kulak çınlaması
+    this.burst({ dur: 0.35, freq: 220, vol: 1.2 }); this.tone({ f0: 70, f1: 28, dur: 0.6, vol: 0.9 });
+    this.burst({ dur: 0.12, type: 'bandpass', freq: 1400, vol: 0.6 });
+    this.tone({ f0: 4200, dur: 5, vol: 0.09, attack: 0.05 }); this.tone({ f0: 4230, dur: 5, vol: 0.05, attack: 0.05 });
+  }
+  screech() { // bir anlık ani yüzle gelen tiz çığlık
+    for (const f of [1210, 1670, 2390, 3130]) this.tone({ type: 'sawtooth', f0: f, f1: f * 1.3, dur: 0.55, vol: 0.12, vib: 120, filter: { type: 'bandpass', freq: f, q: 2 } });
+    this.burst({ dur: 0.5, type: 'highpass', freq: 2500, vol: 0.6 }); this.tone({ type: 'square', f0: 60, f1: 30, dur: 0.5, vol: 0.4 });
+  }
+  engineDie() { for (let i = 0; i < 5; i++) this.burst({ dur: 0.15, type: 'bandpass', freq: 300 - i * 30, vol: 0.5 - i * 0.08, delay: i * 0.25 + Math.random() * 0.1 }); this.tone({ type: 'sawtooth', f0: 80, f1: 20, dur: 1.8, vol: 0.25, filter: { type: 'lowpass', freq: 400 } }); }
+  radioStatic(dur = 2.5) { this.burst({ dur, type: 'bandpass', freq: 2500, q: 0.6, vol: 0.35, attack: 0.05 }); for (let i = 0; i < 8; i++) this.tone({ type: 'square', f0: 200 + Math.random() * 1200, dur: 0.06, vol: 0.05, delay: Math.random() * dur }); }
+  howl(o = {}) { const v = o.vol ?? 1; this.voice({ f0: 380, f1: 620, dur: 2.6, formants: [600, 1000, 2700], vol: 0.18 * v, pan: o.pan, vib: 14, attack: 0.6, rough: 0.02, breath: 0.3 }); }
+  bellToll(o = {}) { const v = o.vol ?? 1; for (const [f, a] of [[98, 0.35], [196.6, 0.12], [263, 0.07], [415, 0.04]]) this.tone({ f0: f, dur: 7, vol: a * v, pan: o.pan, attack: 0.01 }); }
+  crow(o = {}) { const v = o.vol ?? 1; for (let i = 0; i < 3; i++) this.voice({ f0: 520, f1: 380, dur: 0.22, formants: [1200, 2200], vol: 0.18 * v, pan: o.pan, rough: 0.25, dist: 60, delay: i * 0.35 }); }
+  childCount(o = {}) { // uzakta sayan bir çocuk sesi taklidi (anlamsız heceler, perde kayan)
+    const v = o.vol ?? 1; for (let i = 0; i < 5; i++) this.voice({ f0: 330 - i * 18, f1: 300 - i * 18, dur: 0.35, formants: [500, 2000, 3000], vol: 0.12 * v, pan: o.pan, delay: i * 0.7, breath: 0.5, rough: 0.01 });
+  }
+  reverseScream(o = {}) { const v = o.vol ?? 1; this.voice({ f0: 300, f1: 1300, dur: 1.6, formants: [800, 1300, 3000], vol: 0.25 * v, pan: o.pan, attack: 1.5, vib: 50, dist: 20 }); this.burst({ dur: 1.6, type: 'highpass', freq: 2000, vol: 0.3 * v, attack: 1.5 }); }
+  thud(o = {}) { this.burst({ dur: 0.25, freq: 160, vol: 0.7 * (o.vol ?? 1), pan: o.pan }); this.tone({ f0: 55, f1: 35, dur: 0.3, vol: 0.4 * (o.vol ?? 1), pan: o.pan }); }
+
   // Ortam: alçak uğultu + rüzgar
   startAmbient() {
     if (!this.ctx || this.amb) return;

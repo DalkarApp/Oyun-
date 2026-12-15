@@ -256,3 +256,53 @@ body.touch #btnMissions{left:calc(112px + env(safe-area-inset-left))}
   .card .ic{width:48px;height:48px}.card .ic svg{width:40px;height:40px}
   #broadcast b{font-size:28px}
 }
+
+/* ---------- DAVUTLU güncellemesi ---------- */
+#carPad,#dronePad{display:none;position:absolute;inset:0;pointer-events:none}
+#touch.driving #joy,#touch.driving #tbtns,#touch.droning #joy,#touch.droning #tbtns{display:none}
+#touch.driving #carPad{display:block}
+#touch.droning #dronePad{display:block}
+#carPad button,#dronePad button{pointer-events:auto;background:rgba(30,20,16,.62);border:2px solid rgba(255,230,200,.28);color:#f3e6d0;border-radius:14px;font:600 14px Oswald,sans-serif;padding:0;touch-action:none}
+#carPad button.on,#dronePad button.on{background:rgba(224,179,74,.45);border-color:#e0b34a}
+.cpL{position:absolute;left:calc(18px + env(safe-area-inset-left));bottom:22px;display:flex;gap:12px}
+.cpL button{width:86px;height:86px;font-size:34px!important;border-radius:50%!important}
+.cpM{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;display:flex;gap:8px}
+.cpM button{width:72px;height:44px}
+.cpR{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:20px;display:flex;gap:10px;align-items:flex-end}
+.cpR .gas{width:74px;height:120px;background:rgba(40,90,40,.55)!important;border-color:rgba(120,220,120,.5)!important}
+.cpR .brake{width:74px;height:84px;background:rgba(120,30,20,.55)!important;border-color:rgba(230,90,70,.55)!important}
+.cpR .rev{width:64px;height:60px}
+.dpL{position:absolute;left:calc(18px + env(safe-area-inset-left));bottom:18px;display:grid;grid-template-columns:repeat(3,66px);grid-template-rows:repeat(3,58px);gap:6px}
+.dpL button{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:20px!important;line-height:1}
+.dpL small{font-size:10px;margin-top:2px}
+.dpL .f{grid-column:2;grid-row:1}.dpL .l{grid-column:1;grid-row:2}.dpL .r{grid-column:3;grid-row:2}.dpL .b{grid-column:2;grid-row:3}
+.dpR{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:18px;display:flex;flex-direction:column;gap:8px}
+.dpR button{width:96px;height:56px}
+.dpR .land{background:rgba(120,90,20,.55)!important}
+.tb.gold{border-color:rgba(224,179,74,.9);background:rgba(120,90,20,.45)}
+#tbtns .hidden{display:none}
+@media (max-height:500px){
+  .cpL button{width:72px;height:72px}.cpR .gas{height:100px;width:64px}.cpR .brake{height:70px;width:64px}.cpR .rev{width:56px;height:52px}
+  .dpL{grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,48px)}.dpR button{width:84px;height:46px}
+}
+#hud.droning #hotbar,#hud.droning #cross,#hud.droning #objective{display:none}
+#droneHud{position:absolute;top:44px;left:50%;transform:translateX(-50%);display:flex;gap:14px;font-size:14px;background:rgba(0,0,0,.45);border:1px solid rgba(120,255,140,.35);border-radius:10px;padding:4px 12px;color:#b8ffc0;letter-spacing:.05em}
+#droneHud b{color:#ff4030;animation:blink 1s steps(2) infinite}
+#droneHud.low{border-color:#d23a2a;color:#ffb0a0}
+#hud.droning::after{content:"";position:absolute;inset:6%;border:2px solid rgba(160,255,170,.25);border-radius:8px;pointer-events:none}
+@keyframes blink{50%{opacity:.2}}
+#villageBanner{position:fixed;top:8px;left:50%;transform:translate(-50%,-140%);transition:transform .9s cubic-bezier(.2,.8,.2,1);z-index:30;pointer-events:none}
+#villageBanner.on{transform:translate(-50%,0)}
+.vsign{background:#1a4a8a;border:4px solid #e8e8e8;outline:3px solid #1a4a8a;border-radius:6px;padding:8px 30px 10px;text-align:center;color:#f4f4f4;box-shadow:0 8px 30px rgba(0,0,0,.7);position:relative;overflow:hidden;min-width:260px}
+.vsign::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 70%,rgba(60,30,10,.45),transparent 30%),radial-gradient(circle at 80% 30%,rgba(60,30,10,.35),transparent 25%),linear-gradient(transparent 60%,rgba(110,0,0,.35));pointer-events:none}
+.vsign small{display:block;font-size:12px;letter-spacing:.3em;opacity:.8}
+.vsign b{display:block;font:700 clamp(20px,4vw,34px)/1.1 Oswald,sans-serif;letter-spacing:.06em}
+.vsign span{display:block;font-size:13px;margin-top:4px;opacity:.85}
+#screamer{position:fixed;inset:0;z-index:40;background:#000 center/cover no-repeat;opacity:0;pointer-events:none;filter:contrast(1.6) brightness(.9)}
+#screamer.on{opacity:1}
+#skipIntro{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:18px;z-index:31;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.3);color:#e8dccb;border-radius:20px;padding:8px 18px;font:600 15px Oswald,sans-serif}
+.notePanel .paper{background:#d8ccaa;color:#2a1a10;border-radius:4px;padding:14px 18px;font:15px/1.5 Georgia,serif;max-height:55vh;overflow:auto;box-shadow:inset 0 0 40px rgba(80,50,20,.5)}
+.notePanel .paper p{margin:0 0 10px}
+.notePanel .paper i{color:#5a2a10}
+.notePanel .blood{color:#8a0a08;font:700 18px Oswald,sans-serif;letter-spacing:.06em;transform:rotate(-2deg)}
+#missionList li.locked{opacity:.55}

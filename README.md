@@ -4,7 +4,15 @@ Tarayıcıda çalışan, birinci şahıs 3D korku kaçış oyunu. Karakterler, h
 
 Dört katlı bir evin bodrumundaki hücrede uyanırsın. Bekçi (pompalı tüfek), Bekçinin Kızı (makas, yalnız 2. kat), köpek Karabaş ve Mezarcı (kürek, bahçe) devriye gezer; bahçedeki mezarlardan ara sıra ruhlar çıkar. Çıkardığın her ses yakındaki karakterleri oraya çağırır, her 5 dakikada bir de son konumun tüm eve duyurulur.
 
-**Kaçış:** hücreden çık → sigortayı tak → bahçedeki jeneratöre benzin koy → asansörle 2. kata çık → ana kapı şalterini çek → araba anahtarı, akü, lastik ve benzinle arabayı tamir et → arabayı sürüp ana kapıdan çık.
+Oyun, arabayla **Davutlu** köyüne girdiğin bir giriş sahnesiyle başlar ("Davutlu köyüne hoş geldiniz").
+
+**1. kaçış:** hücreden çık → sigortayı tak → bahçedeki jeneratöre benzin koy → asansörle 2. kata çık → ana kapı şalterini çek → araba anahtarı, akü, lastik ve benzinle arabayı tamir et → ana kapıdan Davutlu köyüne sür. Köyün ortasında 28 Kara Gelin etrafını sarar, biri kafana vurur ve evde uyanırsın.
+
+**2. kaçış:** yine hücreden çık → küreği bul → "DAVUT" mezarını kazıp muskayı al → arabayı yeniden tamir et, şalteri yeniden çek → muskayla köyü baştan sona geçip güneydeki bariyerden çık.
+
+Yan görevler: tabanca, renkli kapılar, mermi, bayıltma, mezarlık, saklanma, Bekçinin günlüğü, 3 fotoğraf parçası, 3 mum, köy çeşmesi, muhtarlık radyosu, 5 köy hayaleti, drone.
+
+Diğer: 1./3. şahıs kamera (V), araba konsolu (◀ ▶ GAZ FREN GERİ), mağazadan alınan drone (U), görev tamamlanınca ekrana bildirim çıkmaz.
 
 ## Çalıştırma
 ES modülleri kullandığı için bir HTTP sunucusu gerekir:
@@ -18,7 +26,8 @@ ve `http://localhost:8000` adresini aç. Telefonda yatay oynanır.
 - `index.html`, `style.css`: arayüz, menüler, mağaza, görev listesi, dokunmatik kontroller
 - `game.js`: oyun motoru (dünya, yapay zekâ, görevler, envanter, asansör, araba)
 - `maps.js`: 4 katlı ev ve bahçe haritası, eşya noktaları, mobilyalar
-- `models.js`: karakter, araba ve eşya modelleri
+- `village.js`: Davutlu köyü (yaklaşık 300 × 630 m): yol, evler, lambalar, meydan, çeşme, muhtarlık, köy mezarlığı, çarpışma
+- `models.js`: karakter (Kara Gelin, oyuncu dahil), araba, drone ve eşya modelleri
 - `faces.js`: prosedürel yüz dokuları
 - `sound.js`: Web Audio ile üretilen tüm ses efektleri
 - `shop.js`: mağaza ve kayıt (şu an TEST_MODE: her şey ücretsiz; ödeme `odemeBaslat` içine bağlanacak)

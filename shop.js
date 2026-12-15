@@ -8,6 +8,7 @@ const KEY = 'kafes_kayit_v1'; // eski kayıtlar kaybolmasın diye anahtar aynı 
 export const CATALOG = [
   { id: 'ak47', cat: 'silah', type: 'weapon', name: 'AK-47', desc: 'Otomatik tüfek. Güçlü, gürültülü, çok teper.', price: 2500, icon: 'ak47', rarity: 'efsane', stats: { Hasar: 85, Hız: 70, İsabet: 55 } },
   { id: 'm416', cat: 'silah', type: 'weapon', name: 'M416', desc: 'Otomatik tüfek. Hızlı ateş, az tepme, isabetli.', price: 3000, icon: 'm416', rarity: 'efsane', stats: { Hasar: 75, Hız: 85, İsabet: 80 } },
+  { id: 'drone', cat: 'ekipman', type: 'weapon', name: 'Keşif Drone\'u', desc: 'Eline alınca UÇUR düğmesi çıkar. Evi ve Davutlu köyünü havadan keşfet, açık kapılardan odalara gir. 150 sn pil, 80 m menzil.', price: 2000, icon: 'drone', rarity: 'efsane', stats: { Hız: 80, Menzil: 70, Pil: 60 } },
   { id: 'baslangic_mermi', cat: 'silah', type: 'upgrade', name: 'Cepte Mermi', desc: 'Her oyuna 10 mermiyle başla.', price: 600, icon: 'ammo', rarity: 'sıradan' },
   { id: 'can_paketi', cat: 'can', type: 'consumable', name: 'İlk Yardım x3', desc: '3 ilk yardım çantası. Her biri +50 can. Çantana eklenir.', price: 400, icon: 'med', rarity: 'sıradan', qty: 3 },
   { id: 'can_yenile', cat: 'can', type: 'consumable', name: 'Tam Can', desc: 'Oyundaysan canın hemen tamamen dolar.', price: 250, icon: 'heart', rarity: 'sıradan' },
@@ -22,7 +23,7 @@ export const CATALOG = [
 ];
 export const UPGRADES = CATALOG; // eski adla uyum
 export const CATEGORIES = [
-  { id: 'silah', name: 'Silahlar' }, { id: 'can', name: 'Can' }, { id: 'gelistirme', name: 'Geliştirmeler' }, { id: 'altin', name: 'Altın' },
+  { id: 'silah', name: 'Silahlar' }, { id: 'ekipman', name: 'Ekipman' }, { id: 'can', name: 'Can' }, { id: 'gelistirme', name: 'Geliştirmeler' }, { id: 'altin', name: 'Altın' },
 ];
 export const GOLD_PACKS = [
   { id: 'altin_1000', gold: 1000, price: '₺19,99', tag: '' },

@@ -286,3 +286,58 @@ export function furTexture() {
     for (let i = 0; i < 6; i++) blob(g, R() * W, R() * H, 10 + R() * 20, 'rgba(70,10,5,.4)');
   });
 }
+
+// ---------------- KÖY HAYALETİ (Kara Gelin) ----------------
+// Uzamış, çatlak beyaz yüz; dipsiz göz çukurları, kara gözyaşı, dikey yırtılmış ağız.
+export const HAG_BUMPS = [
+  [0.3, 0.12, 0.93, 0.16, -0.16], [-0.3, 0.12, 0.93, 0.16, -0.16],
+  [0, -0.05, 1, 0.07, 0.06], [0, -0.5, 0.86, 0.18, -0.14], [0, -0.85, 0.5, 0.25, 0.1],
+  [0.55, -0.2, 0.8, 0.2, -0.08], [-0.55, -0.2, 0.8, 0.2, -0.08],
+];
+function hagPaint(g, W, H) {
+  const P = (x, y, z) => { const [u, v] = dirUV(x, y, z); return [u * W, v * H]; };
+  g.fillStyle = '#c9cbc2'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 140; i++) blob(g, R() * W, R() * H, 12 + R() * 40, i % 3 ? 'rgba(120,120,105,.3)' : 'rgba(60,40,40,.25)');
+  g.lineWidth = 1.6;
+  for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(20,15,20,${0.3 + R() * 0.5})`; const [x, y] = P((R() - 0.5) * 1.2, (R() - 0.3) * 0.9, 0.9); walk(g, x, y, 12, 6, 1.1, R() * 6.28); }
+  for (const s of [-1, 1]) {
+    const [ex, ey] = P(s * 0.3, 0.12, 0.93);
+    blob(g, ex, ey, 70, 'rgba(10,0,5,.85)');
+    g.fillStyle = '#000'; g.beginPath(); g.ellipse(ex, ey, 26, 34, s * 0.2, 0, 6.3); g.fill();
+    g.fillStyle = 'rgba(255,240,220,.9)'; g.beginPath(); g.arc(ex + s * 3, ey + 4, 2.2, 0, 6.3); g.fill(); // iğne ucu bebek
+    g.fillStyle = 'rgba(0,0,0,.95)';
+    for (let k = 0; k < 4; k++) { const x = ex + (k - 1.5) * 7, len = 80 + R() * 140; g.fillRect(x - 2, ey + 26, 3 + R() * 3, len); g.beginPath(); g.arc(x, ey + 26 + len, 4, 0, 6.3); g.fill(); }
+  }
+  const [mx, my] = P(0, -0.5, 0.86);
+  g.fillStyle = '#000'; g.beginPath(); g.ellipse(mx, my + 10, 22, 58, 0, 0, 6.3); g.fill();
+  g.fillStyle = '#d8d0b0';
+  for (let k = -3; k <= 3; k++) { g.beginPath(); g.moveTo(mx + k * 6, my - 46); g.lineTo(mx + k * 6 + 3, my - 30); g.lineTo(mx + k * 6 - 3, my - 30); g.fill(); g.beginPath(); g.moveTo(mx + k * 6, my + 66); g.lineTo(mx + k * 6 + 3, my + 50); g.lineTo(mx + k * 6 - 3, my + 50); g.fill(); }
+  g.strokeStyle = 'rgba(90,0,0,.9)'; g.lineWidth = 3;
+  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(mx + s * 20, my); g.quadraticCurveTo(mx + s * 60, my - 20, mx + s * 90, my - 50); g.stroke(); }
+  g.fillStyle = 'rgba(80,0,0,.85)'; for (let k = 0; k < 3; k++) g.fillRect(mx - 14 + k * 12, my + 60, 4, 40 + R() * 70);
+  // arkası ve tepesi: ıslak, yapışık siyah saç
+  g.fillStyle = '#040404';
+  for (let x = 0; x < W; x++) {
+    const u = x / W, du = Math.min(Math.abs(u - 0.25), 1 - Math.abs(u - 0.25));
+    g.fillRect(x, 0, 1, du > 0.17 ? H : H * (0.24 + R() * 0.04));
+  }
+}
+export function hagFaceTexture() { return tex(1024, 512, hagPaint); }
+
+// Bilinçaltı ani yüz (ekranda bir an beliren): düz bir canvas, data URL olarak döner
+export function screamerImage() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(256, 240, 40, 256, 256, 300); gr.addColorStop(0, '#d8d4c8'); gr.addColorStop(0.6, '#5a5850'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 60; i++) blob(g, R() * 512, R() * 512, 20 + R() * 60, 'rgba(40,20,20,.3)');
+  g.lineWidth = 2; for (let i = 0; i < 80; i++) { g.strokeStyle = `rgba(10,0,0,${0.3 + R() * 0.5})`; walk(g, 120 + R() * 270, 80 + R() * 330, 14, 9, 1.0, R() * 6.28); }
+  for (const s of [-1, 1]) {
+    const ex = 256 + s * 82, ey = 200; blob(g, ex, ey, 110, 'rgba(0,0,0,.9)');
+    g.fillStyle = '#000'; g.beginPath(); g.ellipse(ex, ey, 50, 64, s * 0.25, 0, 6.3); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(ex + s * 6, ey + 8, 5, 0, 6.3); g.fill();
+    g.fillStyle = '#000'; for (let k = 0; k < 4; k++) g.fillRect(ex - 24 + k * 14, ey + 50, 6, 120 + R() * 140);
+  }
+  g.fillStyle = '#000'; g.beginPath(); g.ellipse(256, 380, 70, 120, 0, 0, 6.3); g.fill();
+  g.fillStyle = '#ddd5b5'; for (let k = -4; k <= 4; k++) { g.beginPath(); g.moveTo(256 + k * 14, 268); g.lineTo(262 + k * 14, 300); g.lineTo(250 + k * 14, 300); g.fill(); }
+  g.fillStyle = 'rgba(120,0,0,.9)'; for (let k = 0; k < 5; k++) g.fillRect(200 + k * 25, 470, 8, 60);
+  return c.toDataURL('image/jpeg', 0.8);
+}

@@ -1,6 +1,6 @@
 // DUYULAN SES — Karakter, araç ve eşya modelleri (tamamı özgün).
 import * as THREE from 'three';
-import { headGeometry, WARDEN_BUMPS, GHOST_BUMPS, DAUGHTER_BUMPS, wardenFaceTexture, ghostFaceTexture, daughterFaceTexture, sackFaceTexture, skullFaceTexture, clothTexture, furTexture } from './faces.js';
+import { headGeometry, WARDEN_BUMPS, GHOST_BUMPS, DAUGHTER_BUMPS, wardenFaceTexture, ghostFaceTexture, daughterFaceTexture, sackFaceTexture, skullFaceTexture, clothTexture, furTexture, HAG_BUMPS, hagFaceTexture } from './faces.js';
 
 export const M = (o) => new THREE.MeshLambertMaterial(o);
 export const mat = {
@@ -211,6 +211,34 @@ export function itemMesh(type) {
       g.add(box(0.03, 0.005, 0.1, mat.red, 0, 0.122, 0)); g.add(box(0.1, 0.005, 0.03, mat.red, 0, 0.122, 0));
       break;
     }
+    case 'kurek': {
+      const h = cyl(0.018, 0.018, 0.9, mat.midWood, 0, 0, 0, 6); h.rotation.z = Math.PI / 2; g.add(h);
+      const b = box(0.26, 0.012, 0.2, M({ color: 0x5a5a58, emissive: 0x080808 }), 0.55, 0, 0); g.add(b);
+      g.add(box(0.12, 0.03, 0.03, mat.midWood, -0.45, 0, 0));
+      g.position.y = 0.03; break;
+    }
+    case 'muska': {
+      const t = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.02, 3), M({ color: 0xd8c890, emissive: 0x302810 })); t.rotation.y = Math.PI / 6; g.add(t);
+      g.add(new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.004, 4, 16), mat.red));
+      g.position.y = 0.02; break;
+    }
+    case 'kibrit': {
+      g.add(box(0.08, 0.02, 0.05, M({ color: 0xc83020, emissive: 0x200000 }), 0, 0.01, 0));
+      g.add(box(0.06, 0.021, 0.03, M({ color: 0xe8d8a0 }), 0, 0.011, 0));
+      break;
+    }
+    case 'gunluk': {
+      g.add(box(0.18, 0.04, 0.24, M({ color: 0x3a1a10, emissive: 0x080200 }), 0, 0.02, 0));
+      g.add(box(0.17, 0.035, 0.23, M({ color: 0xd8ccaa }), 0.006, 0.02, 0));
+      g.add(box(0.02, 0.005, 0.2, mat.red, 0.05, 0.042, 0));
+      break;
+    }
+    case 'foto': {
+      g.add(box(0.12, 0.003, 0.09, M({ color: 0xb8aa88, emissive: 0x181410 }), 0, 0.002, 0));
+      g.add(box(0.1, 0.004, 0.07, M({ color: 0x302820 }), 0, 0.003, 0));
+      break;
+    }
+    case 'drone': { const d = makeDrone(); d.group.scale.setScalar(0.7); g.add(d.group); g.position.y = 0.06; break; }
     case 'mermi': {
       g.add(box(0.16, 0.07, 0.1, M({ color: 0x3e4a22, emissive: 0x070a02 }), 0, 0.035, 0));
       g.add(box(0.1, 0.03, 0.005, mat.gold, 0, 0.04, 0.051));
@@ -339,6 +367,75 @@ export function makeCar() {
   // eksik teker yerine kriko
   const jack = box(0.2, 0.3, 0.2, mat.red, -0.9, 0.15, 1.35); g.add(jack);
   wheels[0].visible = false;
+  // gösterge paneli ve direksiyon (1. şahıs görünüm için)
+  g.add(box(1.6, 0.25, 0.4, M({ color: 0x1a1414 }), 0, 0.95, 0.75));
+  const wheelS = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.022, 6, 18), M({ color: 0x101010 })); wheelS.position.set(-0.4, 0.98, 0.5); wheelS.rotation.x = -1.0; g.add(wheelS);
+  const gauge = new THREE.Mesh(new THREE.CircleGeometry(0.06, 14), new THREE.MeshBasicMaterial({ color: 0x401808 })); gauge.position.set(0.1, 1.08, 0.56); gauge.rotation.x = -0.9; g.add(gauge);
+  for (const s of [-1, 1]) g.add(box(0.5, 0.45, 0.5, M({ color: 0x2a1a14 }), s * 0.4, 0.8, -0.35));
   const head1 = new THREE.SpotLight(0xfff0c0, 0, 30, 0.5, 0.5, 1.2); head1.position.set(0, 0.8, 2.2); head1.target.position.set(0, 0, 10); g.add(head1); g.add(head1.target);
-  return { group: g, wheels, hood, batt, jack, lights, lightM, headLight: head1 };
+  return { group: g, wheels, hood, batt, jack, lights, lightM, headLight: head1, glass, wheelS, gauge };
+}
+
+// ---------------- KÖY HAYALETİ: KARA GELİN ----------------
+// Paylaşılan malzemeler: sürü halinde 30 tane çizilebilsin diye.
+let HAG_MATS = null;
+export function makeHag() {
+  if (!HAG_MATS) HAG_MATS = {
+    shroud: new THREE.MeshLambertMaterial({ color: 0x060505, emissive: 0x0a0608, transparent: true, opacity: 0.92, side: THREE.DoubleSide }),
+    veil: new THREE.MeshLambertMaterial({ color: 0x141012, emissive: 0x050304, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }),
+    face: new THREE.MeshBasicMaterial({ map: hagFaceTexture() }),
+    skin: new THREE.MeshLambertMaterial({ color: 0x8a8a80, emissive: 0x181818 }),
+    geo: headGeometry(HAG_BUMPS, 28),
+  };
+  const m = HAG_MATS, g = new THREE.Group();
+  const body = new THREE.Group(); g.add(body);
+  const robe = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.3, 9, 1, true), m.shroud); robe.position.y = 1.15; body.add(robe);
+  const head = new THREE.Group(); head.position.y = 2.42; body.add(head);
+  const face = new THREE.Mesh(m.geo, m.face); face.scale.set(0.17, 0.26, 0.18); head.add(face);
+  const veil = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.2, 9, 1, true), m.veil); veil.position.set(0, -0.25, -0.06); head.add(veil);
+  const arms = [];
+  for (const s of [-1, 1]) {
+    const a = new THREE.Group(); a.position.set(s * 0.32, 2.05, 0.05); body.add(a);
+    a.add(box(0.07, 1.1, 0.07, m.shroud, 0, -0.55, 0));
+    const hand = new THREE.Group(); hand.position.y = -1.1; a.add(hand);
+    for (let f = 0; f < 4; f++) { const fi = box(0.016, 0.28, 0.016, m.skin, (f - 1.5) * 0.03, -0.14, 0.02); fi.rotation.x = 0.3; hand.add(fi); }
+    a.rotation.x = -1.25; a.rotation.z = s * 0.12; arms.push(a);
+  }
+  return { group: g, body, head, arms, faceY: 2.42, faceDist: 0.5 };
+}
+
+// ---------------- OYUNCU (3. şahıs görünüm) ----------------
+export function makePlayer() {
+  const g = new THREE.Group();
+  const jacket = M({ color: 0x2a3036 }), jeans = M({ color: 0x1c2434 }), skin = M({ color: 0xb08a70 }), hair = M({ color: 0x1a120c }), bag = M({ color: 0x5a3a20 });
+  const legs = [];
+  for (const s of [-1, 1]) { const l = new THREE.Group(); l.position.set(s * 0.11, 0.85, 0); l.add(box(0.15, 0.85, 0.17, jeans, 0, -0.42, 0)); l.add(box(0.16, 0.08, 0.26, mat.black, 0, -0.84, 0.04)); g.add(l); legs.push(l); }
+  g.add(box(0.44, 0.62, 0.26, jacket, 0, 1.17, 0));
+  const arms = [];
+  for (const s of [-1, 1]) { const a = new THREE.Group(); a.position.set(s * 0.29, 1.43, 0); a.add(box(0.12, 0.62, 0.13, jacket, 0, -0.3, 0)); a.add(box(0.1, 0.1, 0.1, skin, 0, -0.65, 0)); g.add(a); arms.push(a); }
+  g.add(box(0.12, 0.08, 0.12, skin, 0, 1.52, 0));
+  const head = new THREE.Group(); head.position.y = 1.66; g.add(head);
+  head.add(new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), skin));
+  const hr = new THREE.Mesh(new THREE.SphereGeometry(0.137, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), hair); hr.rotation.x = -0.25; head.add(hr);
+  // sırt çantası
+  g.add(box(0.36, 0.46, 0.18, bag, 0, 1.2, -0.22)); g.add(box(0.3, 0.16, 0.06, M({ color: 0x6a4a2a }), 0, 1.05, -0.32));
+  for (const s of [-1, 1]) g.add(box(0.04, 0.5, 0.03, mat.black, s * 0.14, 1.25, 0.13));
+  return { group: g, legs, arms, head };
+}
+
+// ---------------- DRONE ----------------
+export function makeDrone() {
+  const g = new THREE.Group();
+  const body = M({ color: 0x2a2a2e, emissive: 0x060606 }), arm = M({ color: 0x18181a });
+  g.add(box(0.2, 0.06, 0.26, body, 0, 0, 0));
+  g.add(box(0.08, 0.06, 0.06, mat.black, 0, -0.05, 0.12));
+  const props = [];
+  for (const [x, z] of [[-0.2, 0.2], [0.2, 0.2], [-0.2, -0.2], [0.2, -0.2]]) {
+    const a = box(0.03, 0.02, 0.32, arm, x / 2, 0, z / 2); a.rotation.y = Math.atan2(x, z); g.add(a);
+    g.add(cyl(0.025, 0.025, 0.05, arm, x, 0.02, z, 8));
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.004, 0.025), new THREE.MeshBasicMaterial({ color: 0x777777, transparent: true, opacity: 0.6 })); p.position.set(x, 0.05, z); g.add(p); props.push(p);
+  }
+  const ledR = new THREE.Mesh(new THREE.SphereGeometry(0.015, 6, 4), new THREE.MeshBasicMaterial({ color: 0xff2010 })); ledR.position.set(-0.08, 0, -0.13); g.add(ledR);
+  const ledG = new THREE.Mesh(new THREE.SphereGeometry(0.015, 6, 4), new THREE.MeshBasicMaterial({ color: 0x20ff40 })); ledG.position.set(0.08, 0, -0.13); g.add(ledG);
+  return { group: g, props, ledR, ledG };
 }

@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { Sound } from './sound.js';
 import * as Shop from './shop.js';
 import { CELL, LH, W, D, LEVELS, OX, OZ, OXM, OZM, LEVEL_NAMES, buildMaps, STAIRS, ELEVATOR, FURNITURE, GRAVES, SPOTS } from './maps.js';
-import { M, mat, box, cyl, makeWarden, makeDog, makeGhost, makeDaughter, makeGravedigger, makeWisp, makeCar, itemMesh } from './models.js';
+import { M, mat, box, cyl, makeWarden, makeDog, makeGhost, makeDaughter, makeGravedigger, makeWisp, makeCar, itemMesh, makeHag, makePlayer, makeDrone } from './models.js';
+import { screamerImage } from './faces.js';
+import { buildVillage, roadX, VZ0, VZ1, PLAZA_Z, EXIT_Z } from './village.js';
 
 const $ = id => document.getElementById(id);
 const sfx = new Sound();
@@ -11,6 +13,7 @@ const isTouch = matchMedia('(pointer: coarse)').matches || ('ontouchstart' in wi
 if (isTouch) document.body.classList.add('touch');
 const save = Shop.load();
 const clamp = THREE.MathUtils.clamp;
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
@@ -678,6 +681,36 @@ function placeCar() {
   carM.wheels[0].visible = car.lastik; carM.jack.visible = !car.lastik;
 }
 
+// =================== DAVUTLU KÖYÜ ===================
+const VIL = buildVillage({ world, canvasTex, addBulb, LH, moonTint });
+tagRef(VIL.fountain.group, VIL.fountain); interactables.push(VIL.fountain.group);
+tagRef(VIL.radio.group, VIL.radio); interactables.push(VIL.radio.group);
+
+// Mezarlıktaki mumlar ve muskalı mezar
+const candles = [1, 4, 14].map(i => {
+  const [gx, gz] = GRAVES[i];
+  const g = new THREE.Group(); g.position.set(gx + 0.55, LH, gz - 0.7); world.add(g);
+  g.add(cyl(0.04, 0.045, 0.22, mat.white, 0, 0.11, 0, 8));
+  const fl = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.07, 6), new THREE.MeshBasicMaterial({ color: 0xffb030 })); fl.position.y = 0.26; fl.visible = false; g.add(fl);
+  const hit = new THREE.Mesh(new THREE.SphereGeometry(0.25, 6, 4), hitMat); hit.position.y = 0.15; g.add(hit);
+  const b = addBulb(gx + 0.55, LH + 0.3, gz - 0.7, 0xff9040, 0, 6, 0.4); b.b.visible = false;
+  const c = { kind: 'candle', lit: false, fl, bulb: b }; tagRef(g, c); interactables.push(g); return c;
+});
+const muskaGrave = { kind: 'muskaGrave', dug: false, digging: 0 };
+{
+  const [gx, gz] = GRAVES[9];
+  const g = new THREE.Group(); g.position.set(gx, LH, gz); world.add(g);
+  const mound = new THREE.Mesh(new THREE.SphereGeometry(0.7, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), M({ map: texDirt, emissive: 0x0a0604 })); mound.scale.set(0.8, 0.35, 1.6); mound.position.y = 0.95; g.add(mound);
+  const stake = box(0.06, 1.2, 0.06, mat.darkWood, 0.6, 0.6, 1.1); stake.rotation.z = 0.2; g.add(stake);
+  const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.2), new THREE.MeshLambertMaterial({ map: canvasTex(128, 48, (c, w, h) => { c.fillStyle = '#c8b890'; c.fillRect(0, 0, w, h); c.fillStyle = '#5a0a08'; c.font = 'bold 26px serif'; c.textAlign = 'center'; c.fillText('DAVUT', w / 2, 34); }), side: THREE.DoubleSide }));
+  tag.position.set(0.66, 1.05, 1.13); g.add(tag);
+  g.add(cyl(0.035, 0.04, 0.18, mat.red, -0.5, 0.09, 1.0, 8));
+  const fl = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.07, 6), new THREE.MeshBasicMaterial({ color: 0xff3010 })); fl.position.set(-0.5, 0.22, 1.0); g.add(fl);
+  addBulb(gx - 0.5, LH + 0.25, gz + 1.0, 0xff3020, 2.5, 6, 0.6);
+  muskaGrave.mound = mound; muskaGrave.pos = V3(gx, LH, gz);
+  tagRef(g, muskaGrave); interactables.push(g);
+}
+
 // Gıcırdayan tahtalar (yerel metre)
 const creaky = [[1, 18, 6], [1, 12.8, 14], [1, 24, 24], [0, 20, 16], [1, 30, 16], [0, 30, 30], [2, 20, 20], [2, 30, 10], [3, 20, 8], [3, 30, 30], [2, 8, 30], [3, 9, 18]]
   .map(([L, x, z]) => ({ L, x: x + OXM, z: z + OZM, cd: 0 }))
@@ -700,6 +733,19 @@ const ITEM = {
   mermi: { name: 'Mermi kutusu', desc: '3 mermi.' },
   ak47: { name: 'AK-47', desc: 'Otomatik tüfek. Ateş tuşunu basılı tut. Güçlü, gürültülü.' },
   m416: { name: 'M416', desc: 'Otomatik tüfek. Hızlı ve isabetli.' },
+  kurek: { name: 'Kürek', desc: 'Mezarcının küreği. "DAVUT" yazan taze mezarı kazar.' },
+  muska: { name: 'Muska', desc: 'Üçgen, kanlı bir muska. Davutlu hayaletleri sana dokunamaz.' },
+  kibrit: { name: 'Kibrit', desc: 'Mezarlıktaki mumları yakar. Çantada olması yeter.' },
+  gunluk: { name: 'Bekçinin Günlüğü', desc: 'Davutlu\'nun sırrı yazıyor.' },
+  foto: { name: 'Fotoğraf Parçası', desc: 'Yırtık bir fotoğraf.' },
+  drone: { name: 'Keşif Drone\'u', desc: 'Eline al, UÇUR\'a bas (U). Evi ve köyü havadan keşfet. Pil 150 sn.' },
+};
+// Ek eşya noktaları (dünya metresi, L1 için y = LH + yükseklik)
+const XSPOTS = {
+  kibrit: [[1, 8.4, 0.81, 15.6], [2, 24.4, 0.81, 25.7], [0, 7.3, 0.81, 27.7]],
+  gunluk: [[2, 36.3, 0.81, 24.2], [1, 36.5, 0.81, 4.0]],
+  foto: [[1, 22.0, 0.04, 6.0], [3, 22.3, 0.81, 14.2], [1, 18.0, 0.86, 3.0], [2, 4.0, 0.52, 4.6], [0, 3.2, 0.52, 4.4], [3, 40.0, 1.61, 3.0]],
+  kurek: [[1, 72.0, 0.01, 25.5, true], [1, 9.5, 0.01, 30.0, true], [1, 50.0, 0.01, 50.5, true]],
 };
 const GUNS = {
   silah: { rate: 0.55, auto: false, stun: 25, spread: 0.008, snd: 'gunshot', kick: 1, climb: 0.02, noise: 50 },
@@ -730,6 +776,18 @@ function placeItems() {
   shuffle([...SPOTS.benzin]).slice(0, 2).forEach(s => { const [x, y, z] = spotPos(s); spawnItem('benzin', x, y, z); });
   shuffle([...SPOTS.ilk_yardim]).slice(0, 4).forEach(s => { const [x, y, z] = spotPos(s); spawnItem('ilk_yardim', x, y, z); });
   shuffle([...SPOTS.mermi]).slice(0, 13).forEach(s => { const [x, y, z] = spotPos(s); spawnItem('mermi', x, y, z, { count: 3 }); });
+  for (const t of ['kibrit', 'gunluk']) { const [x, y, z] = spotPos(pick(XSPOTS[t])); spawnItem(t, x, y, z); }
+  shuffle([...XSPOTS.foto]).slice(0, 3).forEach(s => { const [x, y, z] = spotPos(s); spawnItem('foto', x, y, z); });
+}
+// İkinci kaçış: arabanın parçaları yeniden sökülüp evin başka yerlerine saklandı
+function placeRound2Items() {
+  for (const it of [...items]) if (['aku', 'lastik', 'benzin', 'araba_anahtari', 'kurek', 'muska'].includes(it.type)) removeItem(it);
+  for (const type of ['aku', 'lastik', 'araba_anahtari']) { const opts = SPOTS[type]; const [x, y, z] = spotPos(opts[(Math.floor(Math.random() * opts.length))]); spawnItem(type, x, y, z); }
+  { const [x, y, z] = spotPos(pick(SPOTS.benzin)); spawnItem('benzin', x, y, z); }
+  { const [x, y, z] = spotPos(pick(XSPOTS.kurek)); spawnItem('kurek', x, y, z); }
+  if (!hasItem('tornavida') && !items.some(i => i.type === 'tornavida')) { const [x, y, z] = spotPos(SPOTS.tornavida[0]); spawnItem('tornavida', x, y, z); }
+  shuffle([...SPOTS.mermi]).slice(0, 6).forEach(s => { const [x, y, z] = spotPos(s); spawnItem('mermi', x, y, z, { count: 3 }); });
+  shuffle([...SPOTS.ilk_yardim]).slice(0, 2).forEach(s => { const [x, y, z] = spotPos(s); spawnItem('ilk_yardim', x, y, z); });
 }
 
 // =================== YOL BULMA ===================
@@ -813,7 +871,9 @@ function collide(p, r, L, withFurn = true) {
   for (let it = 0; it < 2; it++) {
     const cx = Math.floor(p.x / CELL), cz = Math.floor(p.z / CELL), rr = Math.ceil(r / CELL);
     for (let dz = -rr; dz <= rr; dz++) for (let dx = -rr; dx <= rr; dx++) {
-      const X = cx + dx, Z = cz + dz, c = cellAt(L, X, Z);
+      const X = cx + dx, Z = cz + dz;
+      if (Z >= D) continue; // köy tarafı: köyün kendi çarpışması
+      const c = cellAt(L, X, Z);
       if (c === 't') hit = pushOut(p, r, X * CELL + 0.6, Z * CELL + 0.6, X * CELL + 1.4, Z * CELL + 1.4) || hit;
       else if (c === 'G') { if (!gate.open) hit = pushOut(p, r, X * CELL, Z * CELL + 0.8, X * CELL + CELL, Z * CELL + 1.2) || hit; }
       else if (SOLID.has(c)) hit = pushOut(p, r, X * CELL, Z * CELL, X * CELL + CELL, Z * CELL + CELL) || hit;
@@ -823,7 +883,29 @@ function collide(p, r, L, withFurn = true) {
       if (withFurn) { const fl = furnGrid[L].get(Z * W + X); if (fl) for (const f of fl) hit = pushOut(p, r, f.x0, f.z0, f.x1, f.z1) || hit; }
     }
   }
+  if (L === 1 && p.z > VZ0 - 4) hit = VIL.collide(p, r) || hit;
   return hit;
+}
+// Bir nokta katı mı? (3. şahıs kamera ve drone için). L0: bakan kişinin katı
+function solidPoint(x, y, z, L0) {
+  if (z >= D * CELL) return y < LH + 0.1 || VIL.solidAt(x, y, z);
+  const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
+  if (cx < 0 || cx >= W || cz < 0) return true;
+  if (isOutside(cx, cz)) {
+    const c = cellAt(1, cx, cz);
+    if (y < LH + 0.1) return true;
+    if (c === '%') return y < LH + 1.9;
+    if (c === 'G') return !gate.open && y < LH + 3.5;
+    if (c === 't') return y < LH + 6;
+    return SOLID.has(c) && y < LH + 3.4;
+  }
+  const L = Math.floor((y + 0.01) / LH);
+  if (L < 0 || L >= LEVELS || (L0 !== undefined && L !== L0)) return true;
+  const c = cellAt(L, cx, cz); if (SOLID.has(c)) return true;
+  if (y - L * LH < 0.08 && c !== '=' && c !== 'E') return true;
+  const d = doorAt(L, cx, cz);
+  if (d && !d.open) { const s = doorSlab(d); if (x > s[0] - 0.08 && x < s[2] + 0.08 && z > s[1] - 0.08 && z < s[3] + 0.08) return true; }
+  return false;
 }
 
 // =================== GÖRÜŞ HATTI ===================
@@ -849,7 +931,7 @@ const player = { pos: new THREE.Vector3(), y: 0, crouch: false, hidden: null, hi
 let yaw = 0, pitch = 0;
 let state = 'menu'; // menu | play | paused | bag | elev | missions | caught | end | shop
 let day = 1, maxDays = 5, gameTime = 0, caughtT = 0;
-let inv = [], selected = -1, ammo = 0, invSize = 10;
+let inv = [], selected = -1, ammo = 0, invSize = 10, fotos = 0, hagKills = 0;
 const MAX_AMMO = 25;
 let diff = save.difficulty || 'normal';
 let goldThisRun = 0;
@@ -970,6 +1052,12 @@ const SVG = {
   lastik: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#111" stroke="#333" stroke-width="3"/><circle cx="32" cy="32" r="11" fill="#8a8a8a"/><circle cx="32" cy="32" r="4" fill="#333"/></svg>',
   ilk_yardim: '<svg viewBox="0 0 64 64"><rect x="8" y="16" width="48" height="36" rx="5" fill="#eee" stroke="#999" stroke-width="2"/><rect x="26" y="10" width="12" height="8" fill="none" stroke="#999" stroke-width="3"/><path d="M32 24 v20 M22 34 h20" stroke="#d42a1e" stroke-width="7"/></svg>',
   mermi: '<svg viewBox="0 0 64 64"><rect x="22" y="22" width="9" height="30" fill="#b07d2c"/><path d="M22 22 q4.5-14 9 0z" fill="#e7c46a"/><rect x="34" y="22" width="9" height="30" fill="#b07d2c"/><path d="M34 22 q4.5-14 9 0z" fill="#e7c46a"/></svg>',
+  kurek: '<svg viewBox="0 0 64 64"><rect x="8" y="29" width="36" height="5" fill="#6a4a2a"/><path d="M44 22 h14 v20 h-14z" fill="#8a8a88" stroke="#444" stroke-width="2"/><rect x="4" y="25" width="6" height="13" rx="2" fill="#4a3020"/></svg>',
+  muska: '<svg viewBox="0 0 64 64"><path d="M32 10 L56 52 H8z" fill="#d8c890" stroke="#8a1a12" stroke-width="3"/><path d="M32 24 v16 M26 32 h12" stroke="#8a1a12" stroke-width="3"/><path d="M32 10 v-6" stroke="#8a1a12" stroke-width="2"/></svg>',
+  kibrit: '<svg viewBox="0 0 64 64"><rect x="10" y="22" width="44" height="22" rx="2" fill="#c83020"/><rect x="18" y="26" width="28" height="14" fill="#e8d8a0"/><rect x="30" y="8" width="3" height="18" fill="#d8b880"/><circle cx="31.5" cy="8" r="3.5" fill="#8a1a12"/></svg>',
+  drone: '<svg viewBox="0 0 64 64"><rect x="24" y="26" width="16" height="12" rx="3" fill="#3a3a3e"/><path d="M24 28 L12 16 M40 28 L52 16 M24 36 L12 48 M40 36 L52 48" stroke="#555" stroke-width="3"/><g fill="none" stroke="#aaa" stroke-width="2"><ellipse cx="12" cy="16" rx="9" ry="3"/><ellipse cx="52" cy="16" rx="9" ry="3"/><ellipse cx="12" cy="48" rx="9" ry="3"/><ellipse cx="52" cy="48" rx="9" ry="3"/></g><circle cx="32" cy="40" r="3" fill="#111" stroke="#e0b34a"/></svg>',
+  gunluk: '<svg viewBox="0 0 64 64"><rect x="14" y="8" width="38" height="48" rx="3" fill="#3a1a10"/><rect x="18" y="12" width="30" height="40" fill="#d8ccaa"/><path d="M22 20h22M22 26h22M22 32h16" stroke="#5a0a08" stroke-width="2"/></svg>',
+  foto: '<svg viewBox="0 0 64 64"><path d="M10 14 h44 v36 l-8 -4 -6 6 -8-5 -8 6 -6-4 -8 3z" fill="#b8aa88"/><rect x="15" y="19" width="34" height="24" fill="#302820"/><circle cx="26" cy="29" r="4" fill="#605040"/><circle cx="38" cy="29" r="4" fill="#605040"/></svg>',
 };
 const ICON = {
   ...SVG,
@@ -983,6 +1071,7 @@ const ICON = {
   gold: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="#e0b34a" stroke="#8a6414" stroke-width="4"/><circle cx="32" cy="32" r="14" fill="none" stroke="#8a6414" stroke-width="2"/><text x="32" y="40" text-anchor="middle" font-size="20" font-weight="700" fill="#8a6414">A</text></svg>',
   med: SVG.ilk_yardim,
   heart: '<svg viewBox="0 0 64 64"><path d="M32 54 L10 32 A12 12 0 0 1 32 16 A12 12 0 0 1 54 32 Z" fill="#d42a1e"/><path d="M14 34 h10 l4-8 6 14 4-6 h12" stroke="#fff" stroke-width="3" fill="none"/></svg>',
+  drone: SVG.drone,
   regen: '<svg viewBox="0 0 64 64"><path d="M32 54 L10 32 A12 12 0 0 1 32 16 A12 12 0 0 1 54 32 Z" fill="#3fa24a"/><path d="M32 24 v18 M23 33 h18" stroke="#fff" stroke-width="5"/></svg>',
 };
 
@@ -1037,6 +1126,8 @@ function updateHand() {
   if (t === 'silah') { handMesh.rotation.set(0, Math.PI / 2, 0); handMesh.scale.setScalar(1.3); }
   else if (GUNS[t]) { handMesh.rotation.set(0, Math.PI / 2 + 0.04, 0); handMesh.scale.setScalar(0.85); handMesh.position.set(0.02, -0.03, -0.05); }
   else if (t === 'tornavida') { handMesh.rotation.set(0, Math.PI / 2 + 0.3, 0.2); }
+  else if (t === 'drone') { handMesh.rotation.set(0.3, 0.3, 0); handMesh.scale.setScalar(0.9); handMesh.position.set(-0.05, -0.05, 0); }
+  else if (t === 'kurek') { handMesh.rotation.set(0.2, Math.PI / 2 + 0.3, 0.6); handMesh.scale.setScalar(0.8); }
   else if (t === 'lastik' || t === 'aku' || t === 'benzin') { handMesh.rotation.set(0.2, 0.6, 0); handMesh.scale.setScalar(0.7); handMesh.position.set(0, -0.12, 0); }
   else { handMesh.rotation.set(0.4, 0.6, 0); handMesh.scale.setScalar(1.8); }
   handMesh.traverse(o => { if (o.material && o.material !== hitMat) { o.material = o.material.clone(); o.material.fog = false; o.material.color.multiplyScalar(0.55); } });
@@ -1066,51 +1157,81 @@ function nextWeapon() {
 
 // ----- Görevler -----
 const MISSIONS = [
-  { id: 'hucre', t: 'Hücreden çık', d: 'Masadaki tornavidayı al, hücre kapısına bakıp Etkileşim\'e basılı tut.', gold: 50 },
-  { id: 'silah', t: 'Tabancayı bul', d: 'Zemin kattaki yatak odasında, yatağın altında. Almak için eğil.', gold: 50, opt: true },
-  { id: 'sigorta', t: 'Sigortayı tak', d: 'Sigortayı bul, bodrumun kuzeydoğusundaki sigorta kutusuna tak.', gold: 75 },
-  { id: 'disari', t: 'Evden dışarı çık', d: 'Ev anahtarıyla ön kapıyı aç ya da mutfaktaki vidalı kapıyı sök.', gold: 75 },
-  { id: 'jenerator', t: 'Jeneratörü çalıştır', d: 'Bahçenin doğusundaki kulübede. Benzin koy, ipini çek. Çok ses çıkarır!', gold: 100 },
-  { id: 'asansor', t: 'Asansörle 2. kata çık', d: 'Elektrik gelince asansör çalışır. 2. kata yalnızca asansör çıkar. Orası Bekçinin Kızının katı.', gold: 100 },
-  { id: 'salter', t: 'Ana kapı şalterini çek', d: '2. kattaki kontrol odasında (kuzeydoğu). Elektrik gerekir.', gold: 100 },
-  { id: 'araba_anahtari', t: 'Araba anahtarını bul', d: 'Bekçinin Kızı onu bir yerde saklıyor (2. kat).', gold: 75 },
-  { id: 'aku', t: 'Aküyü arabaya tak', d: 'Akü evin içinde bir yerde.', gold: 50 },
-  { id: 'lastik', t: 'Yedek lastiği tak', d: 'Lastik kulübede ya da üst katlarda.', gold: 50 },
-  { id: 'benzin', t: 'Arabaya benzin koy', d: 'İki benzin bidonu var: biri jeneratör, biri araba için.', gold: 50 },
-  { id: 'kac', t: 'Arabayla ana kapıdan kaç', d: 'Arabaya bin (anahtar gerekir) ve açık ana kapıdan çık.', gold: 300 },
-  { id: 'kirmizi', t: 'Kırmızı kapıyı aç', d: 'Kırmızı anahtar evin bir yerinde.', gold: 40, opt: true },
-  { id: 'mavi', t: 'Mavi kapıyı aç', d: 'Mavi anahtar evin bir yerinde.', gold: 40, opt: true },
-  { id: 'mermi', t: '15 mermi topla', d: 'Mermi kutuları evin ve bahçenin her yerinde.', gold: 40, opt: true },
-  { id: 'bayilt', t: 'Bir düşmanı bayılt', d: 'Silahla vur. Silah sesi 50 metredeki herkesi çağırır!', gold: 40, opt: true },
-  { id: 'mezar', t: 'Mezarlığa git', d: 'Evin batısındaki mezarlık. Ruhlar oradan çıkar…', gold: 40, opt: true },
-  { id: 'saklan', t: 'Bir dolapta saklan', d: 'Dolaba gir; seni girerken gören olmasın.', gold: 20, opt: true },
+  // 1. kaçış
+  { id: 'hucre', r: 1, t: 'Hücreden çık', d: 'Masadaki tornavidayı al, hücre kapısına bakıp Etkileşim\'e basılı tut.', gold: 50 },
+  { id: 'sigorta', r: 1, t: 'Sigortayı tak', d: 'Sigortayı bul, bodrumun kuzeydoğusundaki sigorta kutusuna tak.', gold: 75 },
+  { id: 'disari', r: 1, t: 'Evden dışarı çık', d: 'Ev anahtarıyla ön kapıyı aç ya da mutfaktaki vidalı kapıyı sök.', gold: 75 },
+  { id: 'jenerator', r: 1, t: 'Jeneratörü çalıştır', d: 'Bahçenin doğusundaki kulübede. Benzin koy, ipini çek. Çok ses çıkarır!', gold: 100 },
+  { id: 'asansor', r: 1, t: 'Asansörle 2. kata çık', d: 'Elektrik gelince asansör çalışır. 2. kata yalnızca asansör çıkar. Orası Bekçinin Kızının katı.', gold: 100 },
+  { id: 'salter', r: 1, t: 'Ana kapı şalterini çek', d: '2. kattaki kontrol odasında (kuzeydoğu). Elektrik gerekir.', gold: 100 },
+  { id: 'araba_anahtari', r: 1, t: 'Araba anahtarını bul', d: 'Bekçinin Kızı onu bir yerde saklıyor (2. kat).', gold: 75 },
+  { id: 'aku', r: 1, t: 'Aküyü arabaya tak', d: 'Akü evin içinde bir yerde.', gold: 50 },
+  { id: 'lastik', r: 1, t: 'Yedek lastiği tak', d: 'Lastik kulübede ya da üst katlarda.', gold: 50 },
+  { id: 'benzin', r: 1, t: 'Arabaya benzin koy', d: 'İki benzin bidonu var: biri jeneratör, biri araba için.', gold: 50 },
+  { id: 'kac', r: 1, t: 'Arabayla ana kapıdan çık', d: 'Arabaya bin (anahtar gerekir) ve açık ana kapıdan Davutlu köyüne sür.', gold: 200 },
+  { id: 'koy_yol', r: 1, t: 'Davutlu\'dan geç', d: 'Yol güneye, köyün içinden geçiyor. Durma…', gold: 100 },
+  // 2. kaçış
+  { id: 'hucre2', r: 2, t: 'Yine hücredesin: çık', d: 'Kapıyı yeniden vidaladılar. Tornavidan yoksa hücre masasında.', gold: 60 },
+  { id: 'radyo_ipucu', r: 2, t: 'Davut\'un mezarını bul', d: 'Batı bahçesindeki mezarlıkta, kırmızı mumlu, "DAVUT" yazan taze mezar.', gold: 60 },
+  { id: 'kurek', r: 2, t: 'Küreği bul', d: 'Mezarcı küreğini kulübede, mezarlıkta ya da köpek kulübesinin yanında bırakıyor.', gold: 60 },
+  { id: 'muska', r: 2, t: 'Mezarı kaz, muskayı al', d: 'Kürekle "DAVUT" mezarını kaz. Kazmak çok ses çıkarır! Muska seni köy hayaletlerinden korur.', gold: 150 },
+  { id: 'araba_anahtari2', r: 2, t: 'Araba anahtarını yeniden bul', d: 'Seni bayılttıklarında anahtarı aldılar. Yine üst katlarda bir yerde.', gold: 75 },
+  { id: 'aku2', r: 2, t: 'Aküyü yeniden tak', d: 'Aküyü söküp evin içine sakladılar.', gold: 50 },
+  { id: 'lastik2', r: 2, t: 'Lastiği yeniden tak', d: 'Tekerleği yine söktüler.', gold: 50 },
+  { id: 'benzin2', r: 2, t: 'Arabaya yeniden benzin koy', d: 'Depoyu boşalttılar. Yeni bir bidon bul.', gold: 50 },
+  { id: 'salter2', r: 2, t: 'Şalteri yeniden çek', d: 'Ana kapıyı kapattılar. 2. kattaki şalter.', gold: 75 },
+  { id: 'kac2', r: 2, t: 'Davutlu\'dan kaç', d: 'Muskayla köyü baştan sona geç, en güneydeki çıkış bariyerinden çık.', gold: 600 },
+  // Yan görevler
+  { id: 'silah', opt: true, t: 'Tabancayı bul', d: 'Zemin kattaki yatak odasında, yatağın altında. Almak için eğil.', gold: 50 },
+  { id: 'kirmizi', opt: true, t: 'Kırmızı kapıyı aç', d: 'Kırmızı anahtar evin bir yerinde.', gold: 40 },
+  { id: 'mavi', opt: true, t: 'Mavi kapıyı aç', d: 'Mavi anahtar evin bir yerinde.', gold: 40 },
+  { id: 'mermi', opt: true, t: '15 mermi topla', d: 'Mermi kutuları evin ve bahçenin her yerinde.', gold: 40 },
+  { id: 'bayilt', opt: true, t: 'Bir düşmanı bayılt', d: 'Silahla vur. Silah sesi 50 metredeki herkesi çağırır!', gold: 40 },
+  { id: 'mezar', opt: true, t: 'Mezarlığa git', d: 'Evin batısındaki mezarlık. Ruhlar oradan çıkar…', gold: 40 },
+  { id: 'saklan', opt: true, t: 'Bir dolapta saklan', d: 'Dolaba gir; seni girerken gören olmasın.', gold: 20 },
+  { id: 'gunluk', opt: true, t: 'Bekçinin günlüğünü oku', d: 'Üst katlardaki bir masanın üstünde.', gold: 50 },
+  { id: 'fotograf', opt: true, t: '3 fotoğraf parçası topla', d: 'Yırtık fotoğraf parçaları evin dört bir yanına saçılmış.', gold: 60 },
+  { id: 'mum', opt: true, t: 'Mezarlıktaki 3 mumu yak', d: 'Kibriti bul. Mumlar batı mezarlığındaki üç mezarın başında.', gold: 60 },
+  { id: 'koy', opt: true, t: 'Davutlu köyüne ulaş', d: 'Ana kapının dışı.', gold: 50 },
+  { id: 'cesme', opt: true, t: 'Köy çeşmesinden su iç', d: 'Davutlu meydanındaki çeşme. Su… kırmızı.', gold: 40 },
+  { id: 'radyo', opt: true, t: 'Muhtarlıktaki radyoyu dinle', d: 'Meydanın doğusundaki muhtarlık binasında.', gold: 60 },
+  { id: 'hayalet', opt: true, t: '5 köy hayaleti vur', d: 'Kara Gelinler silahla dağılır, ama geri gelirler.', gold: 80 },
+  { id: 'drone', opt: true, t: 'Drone\'la keşfe çık', d: 'Mağazadan drone al, eline alıp UÇUR\'a bas ve 25 metre uzağa uç.', gold: 50 },
 ];
 const done = {};
+let round = 1;
+const ROUND2_IDS = new Set(['hucre', 'araba_anahtari', 'aku', 'lastik', 'benzin', 'salter']);
+// Görev tamamlanınca ekrana bildirim çıkmaz; altın sessizce eklenir, görev listesi güncellenir.
 function completeMission(id) {
-  if (done[id] || state === 'menu') return;
+  if (state === 'menu') return;
+  if (round === 2 && ROUND2_IDS.has(id)) id += '2';
+  if (done[id]) return;
   const m = MISSIONS.find(x => x.id === id); if (!m) return;
+  if (m.r && m.r !== round) return;
   done[id] = true; goldThisRun += m.gold; Shop.addGold(save, m.gold);
-  sfx.ding(); bigText('GÖREV TAMAM', 1.8, 'gold');
-  setTimeout(() => toast(`✓ ${m.t}  (+${m.gold} altın)`, 3), 300);
   renderObjective();
 }
-function currentObjective() { return MISSIONS.find(m => !m.opt && !done[m.id]); }
+function currentObjective() { return MISSIONS.find(m => !m.opt && m.r === round && !done[m.id]); }
 function renderObjective() {
   const m = currentObjective();
-  $('objective').innerHTML = m ? `<b>GÖREV</b> ${m.t}` : '';
+  $('objective').innerHTML = m ? `<b>${round === 2 ? '2. KAÇIŞ' : 'GÖREV'}</b> ${m.t}` : '';
 }
 function renderMissions() {
-  const main = MISSIONS.filter(m => !m.opt), side = MISSIONS.filter(m => m.opt);
+  const r1 = MISSIONS.filter(m => m.r === 1), r2 = MISSIONS.filter(m => m.r === 2), side = MISSIONS.filter(m => m.opt);
   const row = m => `<li class="${done[m.id] ? 'ok' : ''} ${m === currentObjective() ? 'cur' : ''}"><span class="ck">${done[m.id] ? '✓' : ''}</span><div><b>${m.t}</b><small>${m.d}</small></div><em>+${m.gold}</em></li>`;
-  $('missionList').innerHTML = `<h4>Kaçış görevleri (${main.filter(m => done[m.id]).length}/${main.length})</h4><ul>${main.map(row).join('')}</ul><h4>Yan görevler</h4><ul>${side.map(row).join('')}</ul>`;
+  const cnt = l => `${l.filter(m => done[m.id]).length}/${l.length}`;
+  $('missionList').innerHTML = `<h4>1. kaçış: evden çık (${cnt(r1)})</h4><ul>${r1.map(row).join('')}</ul>`
+    + (round >= 2 ? `<h4>2. kaçış: Davutlu'dan çık (${cnt(r2)})</h4><ul>${r2.map(row).join('')}</ul>` : `<h4>2. kaçış</h4><ul><li class="locked"><span class="ck">?</span><div><b>???</b><small>İlk kaçıştan sonra açılır…</small></div><em>+${r2.reduce((a, m) => a + m.gold, 0)}</em></li></ul>`)
+    + `<h4>Yan görevler (${cnt(side)})</h4><ul>${side.map(row).join('')}</ul>`;
 }
 
 // =================== ETKİLEŞİM ===================
 const ray = new THREE.Raycaster(); ray.far = 2.8;
 let target = null;
 const center = new THREE.Vector2(0, 0);
+const eyePos = () => view3 && !player.inCar && !player.hidden ? V(player.pos.x, player.y + player.eye, player.pos.z) : camera.position.clone();
 function findTarget() {
-  ray.setFromCamera(center, camera);
+  if (view3) { const d = V(0, 0, 0); camera.getWorldDirection(d); ray.set(eyePos(), d); ray.far = 2.8; } else ray.setFromCamera(center, camera);
   const hits = ray.intersectObjects([...interactables, ...occluders.filter(Boolean)], true);
   for (const h of hits) {
     let o = h.object, ref = null;
@@ -1133,6 +1254,13 @@ function promptFor(t) {
       if (t.underBed && !player.crouch) return `Yatağın altında bir şey parlıyor…\nAlmak için eğil (${isTouch ? 'EĞİL' : 'C'})`;
       return `[${key}] ${ITEM[t.type].name} al`;
     case 'hide': return `[${key}] Dolaba saklan`;
+    case 'candle': return t.lit ? 'Mum yanıyor.' : hasItem('kibrit') ? `[${key}] Mumu yak` : 'Sönmüş bir mum. Kibrit gerekli.';
+    case 'muskaGrave':
+      if (t.dug) return 'Mezar kazıldı. İçi boş… ve bir şey dışarı çıkmış.';
+      if (round < 2) return '"DAVUT" yazıyor. Toprak taze… Kürek olmadan kazılmaz.';
+      return hasItem('kurek') ? `[${key}] Mezarı kaz (çok ses çıkarır!)` : 'Mezarı kazmak için kürek gerekli.';
+    case 'cesme': return `[${key}] Çeşmeden su iç`;
+    case 'radyo': return `[${key}] Radyoyu aç`;
     case 'fuse': return power.fuse ? 'Sigorta takılı.' : hasItem('sigorta') ? `[${key}] Sigortayı tak` : 'Sigorta kutusu boş. Sigorta gerekli.';
     case 'gen':
       if (t.on) return 'Jeneratör çalışıyor.';
@@ -1175,6 +1303,42 @@ function interact(t) {
   switch (t.kind) {
     case 'item': if (t.underBed && !player.crouch) { toast('Yatağın altına uzanmak için eğil.'); return; } return pickup(t);
     case 'hide': return hide(t);
+    case 'candle':
+      if (t.lit) return;
+      if (!hasItem('kibrit')) { sfx.denied(); toast('Kibrit gerekli. Evin içinde bir yerde.'); return; }
+      t.lit = true; t.fl.visible = true; t.bulb.base = 2.6; t.bulb.b.visible = true;
+      sfx.burst({ dur: 0.3, type: 'bandpass', freq: 2500, vol: 0.3 }); sfx.whisper({ vol: 0.8 });
+      if (candles.every(c => c.lit)) { completeMission('mum'); setTimeout(() => { sfx.bellToll(); toast('Üç mum yandı. Bir yerde bir çan çaldı…', 3.5); }, 800); }
+      else toast(`Mum yandı (${candles.filter(c => c.lit).length}/3)`, 1.6);
+      return;
+    case 'muskaGrave':
+      if (t.dug || t.digging) return;
+      completeMission('radyo_ipucu');
+      if (round < 2) { sfx.whisper(); toast('Toprak taze kazılmış gibi… Elinle kazamazsın.', 2.5); return; }
+      if (!hasItem('kurek')) { sfx.denied(); toast('Kürek gerekli. Mezarcı onu bahçede bir yerde bırakır.', 2.5); return; }
+      t.digging = 1; toast('Kazıyorsun…', 3);
+      for (let i = 0; i < 6; i++) setTimeout(() => { sfx.dig(); makeNoise(t.pos, 38); }, i * 550);
+      setTimeout(() => {
+        t.digging = 0; t.dug = true; t.mound.scale.y = 0.08; sfx.ghostScream(); flashScreen('#fff', 0.5);
+        spawnItem('muska', t.pos.x + 0.8, LH + 0.01, t.pos.z + 1.4);
+        toast('Tabutun içinde bir muska… ve tırnak izleri.', 3.5);
+        const w = wisps.find(x => !x.active); if (w) { w.active = true; w.life = 14; w.rise = 0; w.pos.set(t.pos.x, LH - 1.8, t.pos.z); w.target.set(player.pos.x, player.y, player.pos.z); w.m.group.visible = true; }
+      }, 3400);
+      return;
+    case 'cesme':
+      sfx.burst({ dur: 1.2, type: 'bandpass', freq: 700, vol: 0.4 });
+      completeMission('cesme');
+      if (t.used >= 3) { toast('Çeşme kurudu. Sadece kan damlıyor.', 2.2); return; }
+      t.used++; player.hp = Math.min(player.maxHp, player.hp + 30); sfx.heal();
+      toast('Su… demir tadında. (+30 can)', 2.2); setTimeout(() => sfx.whisper({ vol: 0.7 }), 900);
+      return;
+    case 'radyo':
+      completeMission('radyo'); sfx.radioStatic(5); t.led.material.color.set(0x30ff40);
+      setTimeout(() => say('Davutlu\'dan… kimse… ayrılamaz.', { pitch: 0.2, rate: 0.55 }), 900);
+      setTimeout(() => say('Davut\'un mezarında… muska var… kürekle kaz.', { pitch: 0.3, rate: 0.6 }), 4200);
+      toast('Cızırtının arasından bir ses: "Davut\'un mezarında muska var… kürekle kaz."', 6);
+      makeNoise(V(VIL.radio.group.position.x, LH, VIL.radio.group.position.z), 25);
+      return;
     case 'fuse':
       if (power.fuse) return;
       if (takeItem('sigorta')) {
@@ -1260,6 +1424,14 @@ function holdInteract(t, dt) {
   return true;
 }
 function pickup(it) {
+  if (it.type === 'foto') {
+    fotos++; removeItem(it); sfx.pickup();
+    const txt = ['Fotoğraf: Davutlu meydanı, 1987. Herkes gülüyor… ama gözleri kazınmış.', 'Fotoğraf: Bekçi ve kızı. Arkalarında siyah çarşaflı, yüzü görünmeyen kadınlar.', 'Fotoğraf: Bir mezar. Taşta "DAVUT" yazıyor. Yanında bu evin arabası.'];
+    toast(`${txt[Math.min(fotos, 3) - 1]} (${fotos}/3)`, 5);
+    if (fotos >= 3) completeMission('fotograf');
+    return;
+  }
+  if (it.type === 'gunluk') { removeItem(it); sfx.pickup(); completeMission('gunluk'); openNote(); return; }
   if (it.type === 'mermi') {
     if (ammo >= MAX_AMMO) { toast('Çantanda zaten 25 mermi var!'); sfx.denied(); return; }
     const take = Math.min(it.count, MAX_AMMO - ammo);
@@ -1276,6 +1448,8 @@ function pickup(it) {
   toast(`${ITEM[it.type].name} çantaya kondu`);
   if (it.type === 'silah') completeMission('silah');
   if (it.type === 'araba_anahtari') completeMission('araba_anahtari');
+  if (it.type === 'kurek') completeMission('kurek');
+  if (it.type === 'muska') { completeMission('muska'); sfx.bellToll(); toast('Muskayı aldın. Davutlu hayaletleri artık sana dokunamaz.', 4); }
   renderHotbar();
 }
 function dropHeld() {
@@ -1319,14 +1493,15 @@ function fire() {
   if (ammo <= 0) { sfx.empty(); toast('Mermi yok! Mermi kutusu ara.', 1.6); keys.fire = false; return; }
   ammo--; renderHotbar(); sfx[g.snd](); recoil = g.kick; muzzle.intensity = 25;
   pitch = clamp(pitch + g.climb, -1.45, 1.45); yaw += (Math.random() - 0.5) * g.climb * 0.6;
-  makeNoise(camera.position.clone(), g.noise);
+  makeNoise(eyePos(), g.noise);
   const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
   dir.x += (Math.random() - 0.5) * g.spread * 2; dir.y += (Math.random() - 0.5) * g.spread * 2; dir.z += (Math.random() - 0.5) * g.spread * 2; dir.normalize();
-  const o = camera.position.clone();
+  const o = eyePos();
   for (let s = 0.2; s < 40; s += 0.1) {
     const x = o.x + dir.x * s, y = o.y + dir.y * s, z = o.z + dir.z * s;
-    const L = clamp(Math.floor((y + 0.01) / LH), 0, LEVELS - 1), c = cellAt(L, Math.floor(x / CELL), Math.floor(z / CELL));
+    const L = clamp(Math.floor((y + 0.01) / LH), 0, LEVELS - 1), c = z >= D * CELL ? (VIL.solidAt(x, y, z) ? '#' : 'o') : cellAt(L, Math.floor(x / CELL), Math.floor(z / CELL));
     if (c !== '%' && SOLID.has(c)) break;
+    for (const h of hags) if (h.active && h.rise >= 1 && Math.hypot(x - h.pos.x, z - h.pos.z) < 0.55 && y > h.pos.y && y < h.pos.y + 2.7) { killHag(h, true); return; }
     const d = doorAt(L, Math.floor(x / CELL), Math.floor(z / CELL));
     if (d && !d.open) { const sl = doorSlab(d); if (x > sl[0] && x < sl[2] && z > sl[1] && z < sl[3]) break; }
     for (const a of agents) if (a.stun <= 0 && Math.hypot(x - a.pos.x, z - a.pos.z) < (a.id === 'dog' ? 0.5 : 0.42) && y > a.y && y < a.y + a.height) { stunAgent(a, g.stun); return; }
@@ -1386,27 +1561,36 @@ function onPowerChange() {
 function enterCar() {
   player.inCar = true; car.v = 0; sfx.carStart(); flashScreen('#000', 0.6, 0.8);
   setTimeout(() => { if (player.inCar) sfx.loop('engine', { type: 'sawtooth', freq: 38, lp: 500, vol: 0.12, noise: 0.03 }); }, 900);
-  carM.lightM.color.set(0xfff0c0); carM.headLight.intensity = 60;
+  carM.lightM.color.set(0xfff0c0); carM.headLight.intensity = 110; carM.headLight.distance = 48; carM.headLight.angle = 0.6;
   makeNoise(V(car.x, LH, car.z), 45);
-  toast(isTouch ? 'Joystick ile sür. Arabadan inmek için EL. Korna: ATEŞ.' : 'W/S gaz-fren, A/D direksiyon. İnmek için E. Korna: F.', 4);
-  $('hud').classList.add('driving');
+  toast(isTouch ? 'Konsol: ◀ ▶ direksiyon, GAZ, FREN, GERİ. KAMERA ile 1./3. şahıs. İN ile in.' : 'W gaz, S geri, Boşluk fren, A/D direksiyon. V kamera, E in, F korna.', 4.5);
+  if (drone.active) endDrone();
+  setDriving(true);
 }
 function exitCar() {
   player.inCar = false; sfx.loopStop('engine'); carM.lightM.color.set(0x333322); carM.headLight.intensity = 0;
   const sx = Math.cos(car.h), sz = -Math.sin(car.h);
   const p = { x: car.x - sx * 1.6, z: car.z - sz * 1.6 }; collide(p, 0.3, 1);
   player.pos.set(p.x, 0, p.z); player.y = LH; yaw = car.h + Math.PI;
-  $('hud').classList.remove('driving');
+  carM.glass.opacity = 0.75; setDriving(false);
 }
 function carCircles() { const fx = Math.sin(car.h), fz = Math.cos(car.h); return [-1.4, 0, 1.4].map(o => ({ x: car.x + fx * o, z: car.z + fz * o })); }
+let carLook = 0;
 function updateCar(dt) {
-  const thr = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) + (-joy.y);
-  const str = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + joy.x;
-  const t = clamp(thr, -1, 1), s = clamp(str, -1, 1);
-  if (t > 0.05) car.v += t * 6 * dt; else if (t < -0.05) car.v += t * (car.v > 0 ? 12 : 4) * dt; else car.v *= Math.pow(0.4, dt);
-  car.v = clamp(car.v, -4, 11);
+  carLook *= Math.pow(0.3, dt);
+  const gas = !car.dead && (keys.w || keys.arrowup || carIn.gas || -joy.y > 0.3);
+  const rev = !car.dead && (keys.s || keys.arrowdown || carIn.rev || -joy.y < -0.3);
+  const brake = keys[' '] || carIn.brake;
+  const str = (keys.d || keys.arrowright || carIn.right ? 1 : 0) - (keys.a || keys.arrowleft || carIn.left ? 1 : 0) + joy.x;
+  const s = clamp(str, -1, 1);
+  if (brake) car.v *= Math.pow(0.04, dt);
+  else if (gas) car.v += (car.v < -0.2 ? 14 : 6.5) * dt;
+  else if (rev) car.v -= (car.v > 0.2 ? 14 : 4.5) * dt;
+  else car.v *= Math.pow(0.5, dt);
+  car.v = clamp(car.v, -5, 19);
+  carM.wheelS.rotation.z = -car.steer * 1.5;
   car.steer += (s - car.steer) * Math.min(1, dt * 6);
-  car.h -= car.steer * car.v * dt * 0.32;
+  car.h -= car.steer * clamp(car.v, -6, 8) * dt * 0.3;
   const ox = car.x, oz = car.z;
   car.x += Math.sin(car.h) * car.v * dt; car.z += Math.cos(car.h) * car.v * dt;
   // çarpışma: üç daire
@@ -1420,19 +1604,24 @@ function updateCar(dt) {
   if (hit) { if (Math.abs(car.v) > 4) { sfx.crash(); makeNoise(V(car.x, LH, car.z), 30); flashScreen('#000', 0.3); } car.v *= -0.25; }
   // düşmanlara çarpma
   for (const a of agents) if (a.stun <= 0 && levelOf(a.y) === 1 && Math.abs(car.v) > 3 && Math.hypot(a.pos.x - car.x, a.pos.z - car.z) < 1.8) { sfx.crash(); stunAgent(a, 30); car.v *= 0.5; }
-  sfx.loopSet('engine', { freq: 38 + Math.abs(car.v) * 9, vol: 0.1 + Math.abs(car.v) * 0.012, lp: 400 + Math.abs(car.v) * 120 });
+  sfx.loopSet('engine', { freq: 38 + Math.abs(car.v) * 7, vol: 0.1 + Math.abs(car.v) * 0.01, lp: 400 + Math.abs(car.v) * 100 });
+  carM.gauge.material.color.setHSL(0.05, 1, 0.15 + Math.abs(car.v) / 40);
   carM.wheels.forEach((w, i) => { w.children[0].rotation.x += car.v * dt / 0.38; if (i < 2) w.rotation.y = -car.steer * 0.5; });
   placeCar();
   player.pos.set(car.x, 0, car.z); player.y = LH;
-  // kamera: arabanın arkasından
+  // kamera: 3. şahıs arkadan, 1. şahıs sürücü koltuğundan
   const fx = Math.sin(car.h), fz = Math.cos(car.h);
-  const cp = V(car.x - fx * 6.5, LH + 3.2, car.z - fz * 6.5);
-  camera.position.lerp(cp, Math.min(1, dt * 5));
-  camera.lookAt(car.x + fx * 4, LH + 1, car.z + fz * 4);
+  if (view3) {
+    carM.glass.opacity = 0.75;
+    const cp = V(car.x - fx * 6.5, LH + 3.2, car.z - fz * 6.5);
+    camera.position.lerp(cp, Math.min(1, dt * 5));
+    camera.lookAt(car.x + fx * 4, LH + 1, car.z + fz * 4);
+  } else {
+    carM.glass.opacity = 0.12;
+    camera.position.set(car.x - Math.cos(car.h) * 0.4 + fx * 0.15, LH + 1.2, car.z + Math.sin(car.h) * 0.4 + fz * 0.15);
+    camera.rotation.set(-0.06 + pitch * 0.3, car.h + Math.PI + carLook, 0, 'YXZ');
+  }
   if (Math.abs(car.v) > 2) { car.noiseT = (car.noiseT || 0) - dt; if (car.noiseT <= 0) { car.noiseT = 1; makeNoise(V(car.x, LH, car.z), 30); } }
-  // kaçış
-  const fz2 = car.z + Math.cos(car.h) * 1.4, fx2 = car.x + Math.sin(car.h) * 1.4;
-  if (gate.open && fz2 > 66.3 && fx2 > 37.6 && fx2 < 42.4) win();
 }
 
 // =================== DÜŞMAN YAPAY ZEKÂSI ===================
@@ -1482,6 +1671,9 @@ function animateAgent(a, moving, speed, dt) {
     m.head.rotation.y = a.state === 'investigate' && !a.path.length ? Math.sin(gameTime * 2) * 0.6 : 0;
     if (a.id === 'daughter') { m.head.rotation.z = 0.35 + (Math.random() < 0.04 ? (Math.random() - 0.5) * 0.9 : 0); m.torso.rotation.x = 0.3 + Math.sin(gameTime * 1.3) * 0.05; }
     if (m.setJaw) m.setJaw(a.state === 'chase' ? 0.5 + Math.sin(gameTime * 9) * 0.3 : 0.08);
+    // kovalarken kafa kırılır gibi seğirir
+    if (a.state === 'chase' && a.id !== 'daughter') { a.tw = (a.tw || 0) - dt; if (a.tw <= 0) { a.tw = 0.15 + Math.random() * 0.9; a.twz = (Math.random() - 0.5) * 0.9; } m.head.rotation.z += (a.twz - m.head.rotation.z) * Math.min(1, dt * 25); }
+    else if (a.id !== 'daughter') m.head.rotation.z *= 0.9;
   }
 }
 function updateAgent(a, dt) {
@@ -1662,7 +1854,7 @@ function killWisp(w, shot) {
   if (shot) { sfx.wail({ vol: 0.6 }); toast('Ruh dağıldı.', 1.2); }
 }
 function updateWisps(dt) {
-  const outside = levelOf(player.y) === 1 && isOutside(Math.floor(player.pos.x / CELL), Math.floor(player.pos.z / CELL));
+  const outside = levelOf(player.y) === 1 && !inVillage() && isOutside(Math.floor(player.pos.x / CELL), Math.floor(player.pos.z / CELL));
   const nearYard = outside && player.pos.x < 30;
   if (nearYard && player.pos.x < 16) completeMission('mezar');
   wispT -= dt * (nearYard ? 1 : outside ? 0.35 : 0);
@@ -1698,6 +1890,13 @@ function updateWisps(dt) {
 let eventT = 25, thunderT = 30, lightning = 0;
 function scaryEvent() {
   const L = levelOf(player.y), r = Math.random();
+  if (Math.random() < 0.1) return screamer();
+  if (inVillage()) {
+    const sp = spatial(V(player.pos.x + (Math.random() - 0.5) * 40, LH + 2, player.pos.z + (Math.random() - 0.5) * 40), 60);
+    const k = Math.random();
+    if (k < 0.2) sfx.bellToll(sp); else if (k < 0.4) sfx.howl(sp); else if (k < 0.55) sfx.crow(sp); else if (k < 0.7) sfx.childCount(sp); else if (k < 0.85) sfx.reverseScream(sp); else { sfx.thud(sp); setTimeout(() => sfx.thud(sp), 600); }
+    return;
+  }
   const nearby = V(player.pos.x + (Math.random() - 0.5) * 16, player.y + 1.5, player.pos.z + (Math.random() - 0.5) * 16);
   const sp = spatial(nearby, 20);
   if (r < 0.15) sfx.musicBox(sp);
@@ -1712,7 +1911,7 @@ function scaryEvent() {
   else sfx.laugh({ ...sp, vol: sp.vol * 0.5 });
 }
 function updateAtmosphere(dt) {
-  eventT -= dt; if (eventT <= 0) { eventT = 18 + Math.random() * 25; scaryEvent(); }
+  eventT -= dt; if (eventT <= 0) { eventT = (inVillage() ? 8 : 16) + Math.random() * 22; scaryEvent(); }
   thunderT -= dt;
   if (thunderT <= 0) { thunderT = 25 + Math.random() * 40; lightning = 0.25; setTimeout(() => sfx.thunder(), 300 + Math.random() * 1200); }
   const outdoorsish = levelOf(player.y) === 1 && isOutside(Math.floor(player.pos.x / CELL), Math.floor(player.pos.z / CELL));
@@ -1723,7 +1922,7 @@ function updateAtmosphere(dt) {
     if (lightning <= 0) applyDaylight(daylight);
   }
   // dışarıda sis daha açık
-  const fogT = daylight ? 0.022 : outdoorsish || player.inCar ? 0.04 : 0.07;
+  const fogT = daylight ? 0.018 : inVillage() ? 0.034 : outdoorsish || player.inCar || drone.active ? 0.04 : 0.07;
   scene.fog.density += (fogT - scene.fog.density) * Math.min(1, dt * 2);
   const fc = daylight ? 0x2a2520 : outdoorsish || player.inCar ? 0x070a12 : 0x030203;
   scene.fog.color.lerp(new THREE.Color(fc), Math.min(1, dt * 2)); scene.background.copy(scene.fog.color);
@@ -1754,12 +1953,14 @@ function updateHUD(dt) {
   fear = Math.max(fear, 1 - player.hp / player.maxHp > 0.6 ? 0.35 : 0);
   $('vignette').style.opacity = fear;
   if (fear > 0) { heartT -= dt; if (heartT <= 0) { sfx.heartbeat(0.5 + fear * 0.5); heartT = 0.9 - fear * 0.45; } }
-  $('prompt').textContent = player.hidden || player.inCar ? (player.inCar ? (gate.open ? 'Ana kapıya sür ve kaç!' : 'Ana kapı kapalı! Şalter 2. katta.') : '') : promptFor(target);
+  $('prompt').textContent = drone.active ? '' : player.hidden || player.inCar ? (player.inCar ? (inVillage() ? (hasItem('muska') ? 'Güneye sür! Çıkış bariyeri köyün sonunda.' : 'Durma… Davutlu seni izliyor.') : gate.open ? 'Ana kapıya sür ve kaç!' : 'Ana kapı kapalı! Şalter 2. katta.') : '') : promptFor(target);
+  $('flyBtn').classList.toggle('hidden', held() !== 'drone' || player.inCar || drone.active);
+  if (!isTouch && held() === 'drone' && !target && !drone.active && !player.inCar) $('prompt').textContent = '[U] Drone\'u uçur';
   $('cross').classList.toggle('act', !!target);
   const m = Math.floor(broadcastT / 60), s = Math.floor(broadcastT % 60);
   $('bcTimer').textContent = `${m}:${String(s).padStart(2, '0')}`;
   $('bcTimer').parentElement.classList.toggle('warn', broadcastT < 30);
-  $('floorLbl').textContent = player.inCar ? `${Math.round(Math.abs(car.v) * 3.6)} km/sa` : (levelOf(player.y) === 1 && isOutside(Math.floor(player.pos.x / CELL), Math.floor(player.pos.z / CELL)) ? 'Bahçe' : LEVEL_NAMES[levelOf(player.y)]);
+  $('floorLbl').textContent = player.inCar ? `${Math.round(Math.abs(car.v) * 3.6)} km/sa` : inVillage() ? 'Davutlu' : (levelOf(player.y) === 1 && isOutside(Math.floor(player.pos.x / CELL), Math.floor(player.pos.z / CELL)) ? 'Bahçe' : LEVEL_NAMES[levelOf(player.y)]);
 }
 
 // =================== OYUN AKIŞI ===================
@@ -1776,6 +1977,10 @@ function resetDay() {
   for (const w of wisps) killWisp(w);
   if (cellDoor.open) cellDoor.open = false;
   broadcastT = BROADCAST_EVERY;
+  if (drone.active) endDrone();
+  for (const h of hags) if (h.active) killHag(h);
+  ambush = null; car.dead = false; carM.glass.opacity = 0.75; setDriving(false); wasInVillage = false; villageT = 0;
+  if (car.z > VZ0 - 2) { car.x = CAR_HOME.x; car.z = CAR_HOME.z; car.h = CAR_HOME.h; car.v = 0; }
   car.x = car.x; placeCar();
 }
 function newGame() {
@@ -1785,8 +1990,11 @@ function newGame() {
   inv = new Array(invSize).fill(null); selected = -1; ammo = Shop.has(save, 'baslangic_mermi') ? 10 : 0;
   if (Shop.has(save, 'guclu_fener')) { flash.distance = 28; flash.angle = Math.PI / 5; flash.intensity = 60; }
   else { flash.distance = 20; flash.angle = Math.PI / 6.2; flash.intensity = 40; }
-  day = 1; goldThisRun = 0; gameTime = 0;
+  day = 1; goldThisRun = 0; gameTime = 0; round = 1; fotos = 0; hagKills = 0;
   for (const k of Object.keys(done)) delete done[k];
+  for (const c of candles) { c.lit = false; c.fl.visible = false; c.bulb.base = 0; c.bulb.b.visible = false; }
+  muskaGrave.dug = false; muskaGrave.digging = 0; muskaGrave.mound.scale.y = 0.35;
+  VIL.fountain.used = 0; VIL.radio.led.material.color.set(0xff3010);
   for (const d of doors) {
     d.open = false; d.progress = 0; d.ang = d.closedAng; d.pivot.rotation.y = d.ang;
     d.unlocked = d.type === 'D';
@@ -1800,6 +2008,7 @@ function newGame() {
   applyDaylight(Shop.has(save, 'gun_isigi'));
   let slot = 0;
   for (const w of ['ak47', 'm416']) if (Shop.has(save, w)) { inv[slot++] = w; ammo = MAX_AMMO; }
+  if (Shop.has(save, 'drone')) inv[slot] = 'drone', slot++;
   if (slot) selected = 0;
   // mağazadan alınmış ilk yardım çantaları
   let meds = Math.min(save.medkits || 0, 5);
@@ -1807,9 +2016,7 @@ function newGame() {
   Shop.save(save);
   placeItems(); resetDay(); updateHand(); renderHotbar(); renderObjective();
   $('dayLbl').textContent = `${day}. GÜN`;
-  startPlay();
-  bigText(`${day}. GÜN`, 2.4); sfx.dayBell();
-  setTimeout(() => toast('Hücredesin. Masadaki tornavidayı al ve kapının vidalarını sök.', 4.5), 1800);
+  startIntro();
 }
 function showScreen(id) {
   for (const s of document.querySelectorAll('.screen')) s.classList.add('hidden');
@@ -1840,15 +2047,16 @@ function caught(by) {
   if (state !== 'play') return;
   if (player.hidden) { $('hideOverlay').classList.add('hidden'); player.hidden = null; }
   if (player.inCar) exitCar();
+  if (drone.active) endDrone();
   catcher = by && by.model ? by : warden;
   state = 'caught'; caughtT = 0; sfx.jumpscare(); $('hud').classList.add('hidden'); $('touch').classList.add('hidden');
-  setTimeout(() => { if (catcher.id && LINES[catcher.id]) agentSay(catcher, 'caught', true); else if (catcher.id === 'dog') sfx.bark(); else sfx.ghostScream(); }, 250);
+  setTimeout(() => { if (catcher.id && LINES[catcher.id]) agentSay(catcher, 'caught', true); else if (catcher.id === 'dog') sfx.bark(); else { sfx.ghostScream(); sfx.screech(); } }, 250);
   flashScreen('#a00', 0.5, 0.6);
-  if (catcher.id === 'wisp') { catcher.model.group.visible = true; }
+  if (catcher.id === 'wisp' || catcher.id === 'hag') { catcher.model.group.visible = true; }
 }
 function afterCaught() {
   day++;
-  if (catcher && catcher.id === 'wisp') catcher.model.group.visible = false;
+  if (catcher && (catcher.id === 'wisp' || catcher.id === 'hag')) catcher.model.group.visible = false;
   if (day > maxDays) return endGame();
   const t = held();
   if (t) { spawnItem(t, player.pos.x, player.y + 0.01, player.pos.z); inv[selected] = null; selected = -1; updateHand(); }
@@ -1859,14 +2067,14 @@ function afterCaught() {
 }
 function win() {
   if (state !== 'play') return;
-  completeMission('kac');
-  state = 'end';
+  completeMission('kac2');
+  state = 'end'; $('villageBanner').classList.remove('on');
   const g = 500 + 100 * (maxDays - day);
   goldThisRun += g; Shop.addGold(save, g); save.escapes = (save.escapes || 0) + 1; Shop.save(save);
   sfx.win(); sfx.horn(); sfx.stopAmbient(); setTimeout(() => sfx.stopAllLoops(), 2500);
   setTimeout(() => {
     $('endTitle').textContent = 'KAÇTIN!';
-    $('endText').textContent = `${day}. günde arabayla ana kapıdan kaçtın. Tamamlanan görev: ${Object.keys(done).length}/${MISSIONS.length}. Bu oyunda kazandığın altın: ${goldThisRun}. Toplam: ${save.gold}.`;
+    $('endText').textContent = `${day}. günde muskayla Davutlu köyünden çıktın. Arkanda, yolun ortasında yüzlerce Kara Gelin durup seni izledi. Tamamlanan görev: ${Object.keys(done).length}/${MISSIONS.length}. Bu oyunda kazandığın altın: ${goldThisRun}. Toplam: ${save.gold}.`;
     showScreen('endScreen'); $('hud').classList.add('hidden'); $('touch').classList.add('hidden');
     if (document.pointerLockElement) document.exitPointerLock();
   }, 2500);
@@ -1878,6 +2086,334 @@ function endGame() {
   showScreen('endScreen'); $('hud').classList.add('hidden'); $('touch').classList.add('hidden');
   $('fade').style.opacity = 0;
   if (document.pointerLockElement) document.exitPointerLock();
+}
+
+// =================== GÖRÜŞ: 1. / 3. ŞAHIS ===================
+let view3 = false;
+const pm = makePlayer(); pm.group.visible = false; scene.add(pm.group);
+function toggleView() {
+  view3 = !view3; sfx.ui();
+  toast(view3 ? '3. şahıs görünüm' : '1. şahıs görünüm', 1.2);
+  for (const b of document.querySelectorAll('[data-act=cam],[data-car=cam]')) b.classList.toggle('on', view3);
+}
+function thirdPersonCam(dt) {
+  const L0 = levelOf(player.y);
+  const head = V(player.pos.x, player.y + player.eye + 0.2, player.pos.z);
+  const cp = Math.cos(pitch), fx = -Math.sin(yaw) * cp, fy = Math.sin(pitch), fz = -Math.cos(yaw) * cp;
+  const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  const want = V(head.x - fx * 3 + rx * 0.45, head.y - fy * 3 + 0.35, head.z - fz * 3 + rz * 0.45);
+  const outside = L0 === 1 && (player.pos.z >= D * CELL || isOutside(Math.floor(player.pos.x / CELL), Math.floor(player.pos.z / CELL)));
+  let free = 1;
+  for (let i = 1; i <= 16; i++) {
+    const t = i / 16, x = head.x + (want.x - head.x) * t, y = head.y + (want.y - head.y) * t, z = head.z + (want.z - head.z) * t;
+    if (solidPoint(x, y, z, outside ? undefined : L0) || (!outside && y > L0 * LH + LH - 0.15)) { free = Math.max(0, (i - 1.6) / 16); break; }
+  }
+  camera.position.set(head.x + (want.x - head.x) * free, head.y + (want.y - head.y) * free, head.z + (want.z - head.z) * free);
+}
+function updatePlayerModel(moving, running) {
+  const show = (view3 && !player.inCar && !player.hidden) || drone.active;
+  pm.group.visible = show; if (!show) return;
+  pm.group.position.set(player.pos.x, player.y, player.pos.z); pm.group.rotation.y = yaw + Math.PI;
+  pm.group.scale.y = player.crouch ? 0.72 : 1;
+  const sw = moving ? Math.sin(player.bob) * (running ? 0.8 : 0.5) : 0;
+  pm.legs[0].rotation.x = sw; pm.legs[1].rotation.x = -sw;
+  pm.arms[0].rotation.x = -sw * 0.7; pm.arms[1].rotation.x = held() ? -1.2 : sw * 0.7;
+}
+
+// =================== ARABA KONSOLU (dokunmatik) ===================
+const carIn = { left: false, right: false, gas: false, brake: false, rev: false };
+function setDriving(on) {
+  $('hud').classList.toggle('driving', on); $('touch').classList.toggle('driving', on);
+  if (!on) for (const k in carIn) carIn[k] = false;
+}
+
+// =================== DRONE ===================
+const droneM = makeDrone(); droneM.group.visible = false; scene.add(droneM.group);
+const droneIn = { fwd: false, back: false, left: false, right: false, up: false, down: false };
+const drone = { active: false, pos: V(0, 0, 0), battery: 150, saveYaw: 0, savePitch: 0, noiseT: 0, max: 0 };
+const DRONE_RANGE = 80;
+function startDrone() {
+  if (drone.active || player.inCar || player.hidden || state !== 'play') return;
+  if (held() !== 'drone') { if (hasItem('drone')) { selectSlot(inv.indexOf('drone')); } else { toast('Drone\'un yok. Mağazada: Ekipman.', 2); return; } }
+  drone.active = true; drone.battery = 150; drone.max = 0;
+  drone.saveYaw = yaw; drone.savePitch = pitch;
+  drone.pos.set(player.pos.x - Math.sin(yaw) * 0.7, player.y + 1.3, player.pos.z - Math.cos(yaw) * 0.7);
+  if (solidPoint(drone.pos.x, drone.pos.y, drone.pos.z, levelOf(player.y))) drone.pos.set(player.pos.x, player.y + 1.3, player.pos.z);
+  sfx.loop('drone', { type: 'sawtooth', freq: 175, lp: 2200, vol: 0.05, noise: 0.02 });
+  $('hud').classList.add('droning'); $('touch').classList.add('droning'); $('droneHud').classList.remove('hidden');
+  toast(isTouch ? 'Drone havada! İLERİ/GERİ/SOL/SAĞ ile uç, YUKARI/AŞAĞI ile yüksel. İNDİR ile geri dön.' : 'Drone havada! W/S ileri-geri, A/D dön, Boşluk yüksel, C alçal, fareyle bak. U ile indir.', 4);
+  updateHand();
+}
+function endDrone(msg) {
+  if (!drone.active) return;
+  drone.active = false; droneM.group.visible = false; sfx.loopStop('drone');
+  yaw = drone.saveYaw; pitch = drone.savePitch;
+  $('hud').classList.remove('droning'); $('touch').classList.remove('droning'); $('droneHud').classList.add('hidden');
+  for (const k in droneIn) droneIn[k] = false;
+  if (msg) toast(msg, 2);
+  updateHand();
+}
+function updateDrone(dt) {
+  const f = (keys.w || keys.arrowup || droneIn.fwd ? 1 : 0) - (keys.s || keys.arrowdown || droneIn.back ? 1 : 0) + (-joy.y);
+  const turn = (keys.d || keys.arrowright || droneIn.right ? 1 : 0) - (keys.a || keys.arrowleft || droneIn.left ? 1 : 0) + joy.x * 0.6;
+  const up = (keys[' '] || droneIn.up ? 1 : 0) - (keys.c || keys.control || keys.shift || droneIn.down ? 1 : 0);
+  yaw -= clamp(turn, -1, 1) * 1.8 * dt;
+  const sp = 7 * clamp(f, -1, 1) * dt;
+  const p = drone.pos, L0 = Math.floor((p.y + 0.01) / LH);
+  const tryMove = (nx, ny, nz) => {
+    const out = nz >= D * CELL || isOutside(Math.floor(nx / CELL), Math.floor(nz / CELL));
+    for (const [ox, oz] of [[0.22, 0], [-0.22, 0], [0, 0.22], [0, -0.22], [0, 0]]) if (solidPoint(nx + ox, ny, nz + oz, out ? undefined : Math.floor((ny + 0.01) / LH))) return false;
+    if (!out) { const L = Math.floor((ny + 0.01) / LH), c = cellAt(L, Math.floor(nx / CELL), Math.floor(nz / CELL)); if (ny - L * LH > LH - 0.25 && c !== '=' && c !== 'E' && cellAt(L + 1, Math.floor(nx / CELL), Math.floor(nz / CELL)) !== '=') return false; }
+    if (out && ny > LH + 40) return false;
+    return true;
+  };
+  const nx = p.x - Math.sin(yaw) * sp, nz = p.z - Math.cos(yaw) * sp;
+  if (tryMove(nx, p.y, p.z)) p.x = nx;
+  if (tryMove(p.x, p.y, nz)) p.z = nz;
+  const ny = p.y + up * 3.5 * dt;
+  if (up && tryMove(p.x, ny, p.z)) p.y = ny;
+  const dist = Math.hypot(p.x - player.pos.x, p.z - player.pos.z);
+  drone.max = Math.max(drone.max, dist);
+  if (drone.max > 25) completeMission('drone');
+  if (dist > DRONE_RANGE) { const k = DRONE_RANGE / dist; p.x = player.pos.x + (p.x - player.pos.x) * k; p.z = player.pos.z + (p.z - player.pos.z) * k; if (Math.random() < 0.1) sfx.radioStatic(0.3); }
+  drone.battery -= dt;
+  droneM.group.visible = false;
+  droneM.props.forEach((pr, i) => pr.rotation.y += dt * (i % 2 ? 60 : -60));
+  camera.position.copy(p); camera.rotation.set(pitch, yaw, 0, 'YXZ');
+  sfx.loopSet('drone', { freq: 170 + Math.abs(f) * 40 + Math.abs(up) * 30 });
+  drone.noiseT -= dt; if (drone.noiseT <= 0) { drone.noiseT = 1.5; makeNoise(p.clone(), 7); }
+  $('droneBat').textContent = Math.max(0, Math.ceil(drone.battery));
+  $('droneDist').textContent = Math.round(dist);
+  $('droneAlt').textContent = Math.max(0, (p.y - levelOf(p.y) * LH)).toFixed(1);
+  $('droneHud').classList.toggle('low', drone.battery < 25 || dist > DRONE_RANGE * 0.85);
+  if (drone.battery <= 0) endDrone('Drone\'un pili bitti, geri döndü.');
+}
+
+// =================== DAVUTLU: KÖY HAYALETLERİ (Kara Gelinler) ===================
+const hags = Array.from({ length: 34 }, () => { const m = makeHag(); m.group.visible = false; scene.add(m.group); return { m, active: false, pos: V(0, 0, 0), rise: 0, life: 0, horde: false, ang: 0, twitch: 0, sayT: 0 }; });
+let hagT = 6, villageT = 0, wasInVillage = false, ambush = null;
+const inVillage = () => player.pos.z > VZ0 + 0.5;
+function spawnHag(x, z, horde = false) {
+  const h = hags.find(q => !q.active); if (!h) return null;
+  Object.assign(h, { active: true, rise: 0, life: horde ? 999 : 22 + Math.random() * 10, horde, twitch: 0, sayT: 2 + Math.random() * 4 });
+  h.pos.set(x, LH - 2.6, z); h.m.group.visible = true; h.m.group.position.copy(h.pos);
+  return h;
+}
+function killHag(h, shot) {
+  h.active = false; h.m.group.visible = false;
+  if (shot) { sfx.reverseScream(spatial(V(h.pos.x, LH + 2, h.pos.z), 40)); hagKills++; if (hagKills >= 5) completeMission('hayalet'); toast('Kara Gelin dağıldı… ama geri gelecek.', 1.4); makeNoise(V(h.pos.x, LH, h.pos.z), 10); }
+}
+function playerFwd() { return player.inCar ? [Math.sin(car.h), Math.cos(car.h)] : [-Math.sin(yaw), -Math.cos(yaw)]; }
+function updateHags(dt) {
+  const inV = inVillage();
+  if (inV && state === 'play' && !ambush) {
+    villageT += dt; hagT -= dt;
+    if (hagT <= 0) {
+      hagT = (5 + Math.random() * 6) * DIFF[diff].ghost;
+      if (hags.filter(h => h.active).length < 6) {
+        const [fx, fz] = playerFwd();
+        for (let k = 0; k < 10; k++) {
+          const d = 26 + Math.random() * 26, lat = (Math.random() - 0.5) * 26;
+          const x = player.pos.x + fx * d + fz * lat, z = player.pos.z + fz * d - fx * lat;
+          if (z < VZ0 + 6 || VIL.solidAt(x, LH + 1, z)) continue;
+          spawnHag(x, z); sfx.wail(spatial(V(x, LH + 2, z), 60)); break;
+        }
+      }
+    }
+  }
+  const shielded = hasItem('muska');
+  for (const h of hags) {
+    if (!h.active) continue;
+    const g = h.m.group;
+    if (h.rise < 1) { h.rise = Math.min(1, h.rise + dt * (h.horde ? 0.7 : 0.9)); h.pos.y = LH - 2.6 + h.rise * 2.6; }
+    if (!h.horde) {
+      h.life -= dt;
+      if (!inV || h.life <= 0) { killHag(h); continue; }
+      const tx = player.inCar ? car.x : player.pos.x, tz = player.inCar ? car.z : player.pos.z;
+      const dx = tx - h.pos.x, dz = tz - h.pos.z, d = Math.hypot(dx, dz);
+      if (h.rise >= 1) {
+        const spd = (player.inCar ? 7.5 : 3.4) * DIFF[diff].spd * (shielded && d < 7 ? -0.6 : 1);
+        if (d > 0.5) { h.pos.x += dx / d * spd * dt; h.pos.z += dz / d * spd * dt; }
+        h.pos.y = LH + Math.sin(gameTime * 2 + h.ang) * 0.08;
+      }
+      h.sayT -= dt; if (h.sayT <= 0) { h.sayT = 3 + Math.random() * 5; const sp = spatial(V(h.pos.x, LH + 2, h.pos.z), 30); if (Math.random() < 0.5) sfx.whisper(sp); else sfx.sob(sp); }
+      if (shielded && d < 6 && h.rise >= 1 && Math.random() < dt * 0.6) { sfx.wail(spatial(V(h.pos.x, LH + 2, h.pos.z), 30)); killHag(h); toast('Muska yandı gibi ısındı. Kara Gelin geri çekildi.', 1.8); continue; }
+      if (!shielded && h.rise >= 1 && d < (player.inCar ? 2.3 : 1.2) && state === 'play') {
+        sfx.screech(); flashScreen('#000', 0.6, 0.4);
+        if (player.inCar) { car.v *= 0.25; sfx.crash(); damagePlayer(Math.round(10 * DIFF[diff].dmg), { name: 'Kara Gelin', id: 'hag', model: h.m, height: 2.6 }, 'Kara Gelin arabanın camına yapıştı!'); }
+        else damagePlayer(Math.round(15 * DIFF[diff].dmg), { name: 'Kara Gelin', id: 'hag', model: h.m, height: 2.6 }, 'Kara Gelin sana dokundu!');
+        killHag(h); continue;
+      }
+    }
+    g.position.copy(h.pos);
+    const cx = camera.position.x - h.pos.x, cz = camera.position.z - h.pos.z;
+    g.rotation.y = Math.atan2(cx, cz);
+    h.twitch -= dt; if (h.twitch <= 0) { h.twitch = 0.2 + Math.random() * 1.2; h.m.head.rotation.z = (Math.random() - 0.5) * 1.1; h.m.head.rotation.x = (Math.random() - 0.5) * 0.5; }
+    h.m.arms[0].rotation.x = -1.25 + Math.sin(gameTime * 3 + h.ang) * 0.15; h.m.arms[1].rotation.x = -1.25 + Math.cos(gameTime * 2.6 + h.ang) * 0.15;
+  }
+}
+function onEnterVillage() {
+  villageT = 0; hagT = 4;
+  showBanner(); completeMission('koy');
+  if (round === 1) completeMission('kac');
+  sfx.bellToll(); setTimeout(() => sfx.crow(), 2500);
+  for (const w of wisps) killWisp(w);
+}
+
+// --- Pusu: 20-30 hayalet etrafını sarar, biri kafana vurur ---
+function startAmbush() {
+  if (ambush || state !== 'play') return;
+  if (drone.active) endDrone();
+  if (player.hidden) unhide();
+  completeMission('koy_yol');
+  ambush = { t: 0, n: 0, hit: false, cx: player.inCar ? car.x : player.pos.x, cz: player.inCar ? car.z : player.pos.z, base: player.inCar ? car.h + Math.PI : yaw, turned: false };
+  for (const h of hags) if (h.active) killHag(h);
+  state = 'ambush'; keys.use = false; keys.fire = false;
+  $('hud').classList.add('hidden'); $('touch').classList.add('hidden');
+  if (player.inCar) { car.dead = true; sfx.loopStop('engine'); sfx.engineDie(); }
+  toast('', 0.01);
+}
+function updateAmbush(dt) {
+  const A = ambush; A.t += dt;
+  // araba durur, farlar titreyip söner
+  if (player.inCar) {
+    car.v *= Math.pow(0.15, dt); car.x += Math.sin(car.h) * car.v * dt; car.z += Math.cos(car.h) * car.v * dt; placeCar();
+    carM.headLight.intensity = A.t < 2.5 ? (Math.random() < 0.5 ? 0 : 60) : 0; carM.lightM.color.set(carM.headLight.intensity ? 0xfff0c0 : 0x222211);
+    A.cx = car.x; A.cz = car.z;
+  }
+  if (A.t > 0.8 && !A.choir) { A.choir = true; sfx.horde(); sfx.loop('choir', { type: 'triangle', freq: 98, lp: 700, vol: 0.09, noise: 0.03 }); bigText('ETRAFIN SARILDI', 2.2, 'red'); }
+  const N = 28;
+  while (A.n < N && A.t > 1 + A.n * 0.13) {
+    const a = A.n / N * Math.PI * 2 + Math.random() * 0.1;
+    const h = spawnHag(A.cx + Math.sin(a) * 22, A.cz + Math.cos(a) * 22, true); if (h) h.ang = a;
+    A.n++;
+  }
+  const r = Math.max(3.4, 22 - Math.max(0, A.t - 1.2) * 2.4);
+  for (const h of hags) if (h.active && h.horde && h !== A.behind) { h.ang += dt * 0.12; h.pos.x = A.cx + Math.sin(h.ang) * r; h.pos.z = A.cz + Math.cos(h.ang) * r; }
+  if (A.t > 2 && Math.random() < dt * 1.5) sfx.whisper({ vol: 0.8, pan: Math.random() * 2 - 1 });
+  // kamera: önce etrafına bakar, sonra arkasındakini görür
+  const seat = player.inCar ? V(car.x - Math.cos(car.h) * 0.4, LH + 1.25, car.z + Math.sin(car.h) * 0.4) : V(player.pos.x, player.y + 1.6, player.pos.z);
+  if (player.inCar) { carM.glass.opacity = 0.12; pm.group.visible = false; }
+  let yw = A.base + Math.sin(A.t * 0.45) * 1.3;
+  if (A.t > 8 && !A.turned) {
+    A.turned = true; say('Arkanda…', { pitch: 0.1, rate: 0.5 });
+    A.behind = spawnHag(A.cx - Math.sin(A.base + Math.PI) * 1.8, A.cz - Math.cos(A.base + Math.PI) * 1.8, true);
+    if (A.behind) { A.behind.rise = 1; A.behind.pos.y = LH; }
+  }
+  if (A.t > 8.6) { const k = Math.min(1, (A.t - 8.6) / 0.35); yw = A.base + Math.sin(8.6 * 0.45) * 1.3 * (1 - k) + Math.PI * k; if (!A.screech) { A.screech = true; sfx.screech(); sfx.jumpscare(); } }
+  if (A.behind) { const bx = seat.x - Math.sin(yw) * 0.75, bz = seat.z - Math.cos(yw) * 0.75; if (A.t > 8.6) { A.behind.pos.set(bx, seat.y - 2.42 + 0.05, bz); } }
+  let roll = 0, drop = 0;
+  if (A.t > 9.4 && !A.hit) { A.hit = true; sfx.headHit(); flashScreen('#fff', 1, 1.2); sfx.loopStop('choir'); }
+  if (A.t > 9.4) { const k = Math.min(1, (A.t - 9.4) / 1.2); roll = k * 1.2; drop = k * (player.inCar ? 0.3 : 1.2); $('fade').style.opacity = Math.min(1, (A.t - 9.6) / 1.2); }
+  if (A.t > 10.6 && !A.txt) { A.txt = true; bigText('BAYILDIN…', 2.5, 'red'); }
+  camera.position.set(seat.x, seat.y - drop, seat.z);
+  camera.rotation.set(A.t > 8.6 ? 0.05 : -0.05, yw, roll, 'YXZ');
+  for (const h of hags) if (h.active) { h.m.group.position.copy(h.pos); h.m.group.rotation.y = Math.atan2(camera.position.x - h.pos.x, camera.position.z - h.pos.z); if (h.rise < 1) { h.rise = Math.min(1, h.rise + dt * 0.7); h.pos.y = LH - 2.6 + h.rise * 2.6; } if (Math.random() < dt * 2) h.m.head.rotation.z = (Math.random() - 0.5) * 1.2; }
+  if (A.t > 13) wakeAfterAmbush();
+}
+function wakeAfterAmbush() {
+  for (const h of hags) if (h.active) killHag(h);
+  ambush = null; car.dead = false; carM.glass.opacity = 0.75; sfx.loopStop('choir');
+  if (player.inCar) { player.inCar = false; sfx.loopStop('engine'); setDriving(false); }
+  carM.lightM.color.set(0x333322); carM.headLight.intensity = 0;
+  const first = round === 1;
+  if (!first) { day++; if (day > maxDays) return endGame(); }
+  if (first) setupRound2();
+  else {
+    car.x = CAR_HOME.x; car.z = CAR_HOME.z; car.h = CAR_HOME.h; car.v = 0;
+    gate.open = false; gate.opening = false; gate.t = 0; breaker.pulled = false; breaker.handle.rotation.x = 0.5; breaker.led.material.color.set(0xff2010);
+    delete done.salter2;
+  }
+  resetDay(); $('dayLbl').textContent = `${day}. GÜN`;
+  $('fade').style.opacity = 0; state = 'play'; $('hud').classList.remove('hidden'); if (isTouch) $('touch').classList.remove('hidden');
+  updateHand(); renderHotbar(); renderObjective();
+  if (first) {
+    bigText('2. KAÇIŞ', 2.6, 'red'); sfx.dayBell();
+    setTimeout(() => toast('Hücrede uyandın. Kafan kanıyor. Arabayı yine söktüler, anahtarı aldılar.', 5), 1600);
+    setTimeout(() => toast('Köyden muskasız çıkılmaz. Muhtarlıktaki radyo ya da Bekçinin günlüğü bir şey biliyor olabilir…', 6), 7200);
+  } else {
+    bigText(`${day}. GÜN`, 2.4); sfx.dayBell();
+    setTimeout(() => toast('Yine bayıldın. Muska olmadan Davutlu seni bırakmaz.', 4), 1500);
+  }
+}
+function setupRound2() {
+  round = 2;
+  Object.assign(car, { x: CAR_HOME.x, z: CAR_HOME.z, h: CAR_HOME.h, v: 0, aku: false, lastik: false, benzin: false, steer: 0 });
+  gate.open = false; gate.opening = false; gate.t = 0;
+  breaker.pulled = false; breaker.handle.rotation.x = 0.5; breaker.led.material.color.set(0xff2010);
+  const ki = inv.indexOf('araba_anahtari'); if (ki >= 0) { inv[ki] = null; if (selected === ki) selected = -1; }
+  const d = cellDoor; d.open = false; d.progress = 0; d.unlocked = false; d.ang = d.closedAng; d.pivot.rotation.y = d.ang;
+  if (d.screwParts) { d.screws = 4; d.screwParts.plate.visible = true; d.screwParts.screws.forEach(s => s.visible = true); }
+  placeRound2Items();
+  for (const a of agents) a.speedMul = 1.15;
+}
+
+// =================== GİRİŞ SAHNESİ: Davutlu'ya varış ===================
+let intro = null;
+const introHag = makeHag(); introHag.group.visible = false; scene.add(introHag.group);
+function startIntro() {
+  goLandscape(); sfx.init(); sfx.startAmbient();
+  state = 'intro'; showScreen(null); $('hud').classList.add('hidden'); $('touch').classList.add('hidden');
+  $('skipIntro').classList.remove('hidden'); $('fade').style.opacity = 0;
+  intro = { t: 0, z: 335, keep: { aku: car.aku, lastik: car.lastik, benzin: car.benzin } };
+  car.aku = car.lastik = car.benzin = true;
+  carM.lightM.color.set(0xfff0c0); carM.headLight.intensity = 70; carM.glass.opacity = 0.75;
+  sfx.loop('engine', { type: 'sawtooth', freq: 120, lp: 900, vol: 0.09, noise: 0.03 });
+  introHag.group.visible = true; introHag.group.position.set(roadX(104), LH, 104); introHag.group.rotation.y = 0;
+  setTimeout(() => { if (state === 'intro') showBanner(); }, 900);
+}
+function updateIntro(dt) {
+  const I = intro; I.t += dt;
+  const sp = I.z > 112 ? 17 : Math.max(0, 17 - (112 - I.z) * 4);
+  I.z -= sp * dt;
+  const x = roadX(I.z), dx = roadX(I.z - 1) - x;
+  car.x = x; car.z = I.z; car.h = Math.atan2(dx, -1); placeCar();
+  carM.wheels.forEach(w => { w.children[0].rotation.x += sp * dt / 0.38; });
+  const fx = Math.sin(car.h), fz = Math.cos(car.h);
+  if (I.t < 4.5) { // yandan sinematik
+    camera.position.set(car.x + 7, LH + 2.2, car.z - 6); camera.lookAt(car.x, LH + 1, car.z);
+  } else {
+    camera.position.set(car.x - fx * 6.5, LH + 2.8, car.z - fz * 6.5); camera.lookAt(car.x + fx * 6, LH + 1.2, car.z + fz * 6);
+  }
+  if (I.t > 3 && Math.random() < dt * 0.3) sfx.crow();
+  introHag.group.rotation.y = Math.atan2(camera.position.x - introHag.group.position.x, camera.position.z - introHag.group.position.z);
+  if (Math.random() < dt * 3) introHag.head.rotation.z = (Math.random() - 0.5) * 1.1;
+  if (I.z < 116 && !I.brake) { I.brake = true; sfx.burst({ dur: 1.4, type: 'highpass', freq: 2500, vol: 0.5 }); sfx.screech(); }
+  if (I.z < 110 && !I.black) { I.black = true; sfx.jumpscare(); flashScreen('#fff', 0.9, 0.3); setTimeout(() => { if (intro) $('fade').style.opacity = 1; }, 250); }
+  if (I.black && I.t > 0 && I.z < 110) { I.after = (I.after || 0) + dt; if (I.after > 2.2) endIntro(); }
+  sfx.loopSet('engine', { freq: 40 + sp * 7, vol: 0.08 });
+}
+function endIntro() {
+  if (!intro) return;
+  const k = intro.keep; intro = null;
+  sfx.loopStop('engine'); introHag.group.visible = false; $('skipIntro').classList.add('hidden'); $('villageBanner').classList.remove('on');
+  Object.assign(car, { x: CAR_HOME.x, z: CAR_HOME.z, h: CAR_HOME.h, v: 0, aku: k.aku, lastik: k.lastik, benzin: k.benzin, steer: 0 });
+  carM.lightM.color.set(0x333322); carM.headLight.intensity = 0; placeCar();
+  $('fade').style.opacity = 0;
+  startPlay();
+  bigText(`${day}. GÜN`, 2.4); sfx.dayBell();
+  setTimeout(() => toast('Arabanın önüne bir şey çıktı… Hücrede uyandın. Masadaki tornavidayı al ve kapının vidalarını sök.', 5), 1800);
+}
+let bannerTimer = null;
+function showBanner() {
+  const b = $('villageBanner'); b.classList.add('on'); clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => b.classList.remove('on'), 6000);
+}
+
+// =================== ANİ YÜZ (bilinçaltı korku) ===================
+let screamerURL = null;
+function screamer() {
+  if (!screamerURL) screamerURL = screamerImage();
+  const el = $('screamer'); el.style.backgroundImage = `url(${screamerURL})`; el.classList.add('on');
+  sfx.screech(); setTimeout(() => el.classList.remove('on'), 140 + Math.random() * 80);
+}
+
+// --- Günlük ---
+function openNote() {
+  if (state !== 'play') return;
+  overlayFrom = 'play'; state = 'note'; keys.use = false; showScreen('note');
+  if (document.pointerLockElement) document.exitPointerLock();
+  sfx.whisper();
 }
 
 // =================== GÜNCELLEMELER ===================
@@ -1942,19 +2478,35 @@ function loop() {
   if (state === 'play') {
     gameTime += dt; fireCd -= dt; voiceCd -= dt;
     broadcastT -= dt; if (broadcastT <= 0) { broadcastT = BROADCAST_EVERY; broadcastLocation(); }
-    if (player.inCar) updateCar(dt);
+    if (drone.active) { updateDrone(dt); updatePlayerModel(false, false); }
+    else if (player.inCar) updateCar(dt);
     else {
+      const px = player.pos.x, pz = player.pos.z;
       updatePlayer(dt);
       if (keys.fire && GUNS[held()] && GUNS[held()].auto) fire();
       camera.rotation.set(pitch + recoil * 0.06, yaw, 0, 'YXZ');
+      if (view3 && !player.hidden) thirdPersonCam(dt);
+      const mv = Math.hypot(player.pos.x - px, player.pos.z - pz) / dt;
+      updatePlayerModel(mv > 0.3, mv > 3.5);
     }
+    if (!drone.active && !(view3 && !player.inCar && !player.hidden)) pm.group.visible = false;
+    flash.visible = flashOn && !(player.inCar && !drone.active);
+    // köy: giriş, pusu ve çıkış
+    const nowIn = inVillage();
+    if (nowIn && !wasInVillage) onEnterVillage();
+    wasInVillage = nowIn;
+    if (nowIn && !ambush && !hasItem('muska') && (player.pos.z > PLAZA_Z - 45 || villageT > 75)) startAmbush();
+    if (nowIn && hasItem('muska') && player.pos.z > EXIT_Z && Math.abs(player.pos.x - roadX(player.pos.z)) < 12) win();
+    if (state !== 'play') { renderer.render(scene, camera); return; }
+    updateHags(dt);
     updateHealth(dt);
     recoil *= 0.82; muzzle.intensity *= 0.6;
-    target = player.hidden || player.inCar ? null : findTarget();
+    target = player.hidden || player.inCar || drone.active ? null : findTarget();
     const useNow = !!keys.use;
     let holding = false;
     if (useNow && !usePrev) {
       if (player.hidden) unhide();
+      else if (drone.active) endDrone();
       else if (player.inCar) { if (Math.abs(car.v) < 2) exitCar(); else toast('Önce yavaşla.', 1); }
       else if (!(target && target.kind === 'door' && target.screws > 0 && hasItem('tornavida'))) interact(target);
     }
@@ -1962,10 +2514,15 @@ function loop() {
     if (!holding) $('progress').style.display = 'none';
     usePrev = useNow;
     if (handMesh) { handGroup.position.y = -0.27 + Math.sin(player.bob) * 0.01 - recoil * 0.02; handGroup.position.z = -0.62 + recoil * 0.06; }
-    handGroup.visible = !player.inCar;
+    handGroup.visible = !player.inCar && !view3 && !drone.active;
     updateDoors(dt); updateElevator(dt);
     for (const a of agents) updateAgent(a, dt);
     updateGhost(dt); updateWisps(dt); updateLights(dt); updateAtmosphere(dt); updateHUD(dt);
+  } else if (state === 'intro') {
+    updateIntro(dt); updateLights(dt);
+    scene.fog.density = 0.03; scene.fog.color.set(0x070a12); scene.background.copy(scene.fog.color);
+  } else if (state === 'ambush') {
+    updateAmbush(dt); updateLights(dt); updateDoors(dt);
   } else if (state === 'caught') {
     caughtT += dt;
     const c = catcher, m = c.model, dir = V(0, 0, 0); camera.getWorldDirection(dir); dir.y = 0; dir.normalize();
@@ -2007,9 +2564,12 @@ addEventListener('keydown', e => {
     if (k === 'e') keys.use = true;
     if (k === 'f') { keys.fire = true; fire(); }
     if (k === 'q' || k === 'g') dropHeld();
-    if (k === 'c' || k === 'control') player.crouch = !player.crouch;
+    if ((k === 'c' || k === 'control') && !drone.active) player.crouch = !player.crouch;
     if (k === 'l') toggleLight();
     if (k === 'r') nextWeapon();
+    if (k === 'v') toggleView();
+    if (k === 'u') { if (drone.active) endDrone(); else startDrone(); }
+    if (k === ' ') e.preventDefault();
     if (k === 'h') { const i = inv.indexOf('ilk_yardim'); if (i >= 0) useMedkit(i); else toast('İlk yardım çantan yok.', 1.4); }
     if (k === 'tab' || k === 'i') openBag();
     if (k === 'm' || k === 'j') openMissions();
@@ -2018,6 +2578,8 @@ addEventListener('keydown', e => {
   } else if (state === 'bag' && (k === 'tab' || k === 'i' || k === 'escape')) closeBag();
   else if (state === 'missions' && (k === 'm' || k === 'j' || k === 'escape')) closeOverlay();
   else if (state === 'elev' && k === 'escape') closeOverlay();
+  else if (state === 'note' && (k === 'escape' || k === 'e')) closeOverlay();
+  else if (state === 'intro' && (k === 'escape' || k === ' ' || k === 'enter')) endIntro();
 });
 addEventListener('keyup', e => { const k = e.key.toLowerCase(); keys[k] = false; if (k === 'e') keys.use = false; if (k === 'f') keys.fire = false; });
 canvas.addEventListener('mousedown', e => {
@@ -2030,6 +2592,7 @@ addEventListener('mouseup', e => { if (e.button === 2) keys.use = false; if (e.b
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('mousemove', e => {
   if (state !== 'play' || !document.pointerLockElement) return;
+  if (player.inCar) { carLook = clamp(carLook - e.movementX * 0.003, -1.8, 1.8); return; }
   yaw -= e.movementX * 0.0022; pitch -= e.movementY * 0.0022; pitch = clamp(pitch, -1.45, 1.45);
 });
 addEventListener('wheel', e => {
@@ -2053,6 +2616,7 @@ if (isTouch) {
   addEventListener('touchmove', e => {
     for (const t of e.changedTouches) {
       if (t.identifier === joyId) moveJoy(t);
+      if (t.identifier === lookId && state === 'play' && player.inCar) { carLook = clamp(carLook - (t.clientX - lx) * 0.008, -1.8, 1.8); lx = t.clientX; ly = t.clientY; continue; }
       if (t.identifier === lookId && state === 'play') { yaw -= (t.clientX - lx) * 0.006; pitch -= (t.clientY - ly) * 0.006; pitch = clamp(pitch, -1.45, 1.45); lx = t.clientX; ly = t.clientY; }
     }
   }, { passive: false });
@@ -2069,10 +2633,31 @@ if (isTouch) {
       if (act === 'drop') dropHeld();
       if (act === 'light') toggleLight();
       if (act === 'swap') nextWeapon();
+      if (act === 'cam') toggleView();
+      if (act === 'fly') startDrone();
     }, { passive: false });
     b.addEventListener('touchend', e => { e.preventDefault(); if (act === 'use') keys.use = false; if (act === 'fire') keys.fire = false; }, { passive: false });
   }
 }
+
+// Araba konsolu ve drone düğmeleri (dokunmatik ve fare ile çalışır)
+function holdButtons(sel, attr, obj, onTap) {
+  for (const b of document.querySelectorAll(sel)) {
+    const k = b.dataset[attr];
+    const down = e => { e.preventDefault(); if (state !== 'play') return; if (k in obj) { obj[k] = true; b.classList.add('on'); } else onTap(k, b); };
+    const up = e => { e.preventDefault(); if (k in obj) { obj[k] = false; b.classList.remove('on'); } };
+    b.addEventListener('touchstart', down, { passive: false }); b.addEventListener('touchend', up, { passive: false }); b.addEventListener('touchcancel', up);
+    b.addEventListener('mousedown', down); b.addEventListener('mouseup', up); b.addEventListener('mouseleave', up);
+  }
+}
+holdButtons('#carPad button', 'car', carIn, k => {
+  if (k === 'horn') fire();
+  if (k === 'cam') toggleView();
+  if (k === 'exit') { if (Math.abs(car.v) < 2) exitCar(); else toast('Önce yavaşla (FREN).', 1.2); }
+});
+holdButtons('#dronePad button', 'dr', droneIn, k => { if (k === 'land') endDrone('Drone geri döndü.'); });
+$('skipIntro').addEventListener('click', () => endIntro());
+$('skipIntro').addEventListener('touchstart', e => { e.preventDefault(); endIntro(); }, { passive: false });
 
 // =================== MENÜLER & MAĞAZA ===================
 function refreshGold() { for (const el of document.querySelectorAll('.goldNum')) el.textContent = save.gold.toLocaleString('tr-TR'); }
@@ -2123,7 +2708,7 @@ $('shop').addEventListener('click', async e => {
 });
 const inGame = () => ['paused', 'bag', 'play', 'missions', 'elev'].includes(state) || (state === 'shop' && shopReturn === 'pause');
 function giveItem(t) {
-  if (GUNS[t] && inv.includes(t)) return 'Zaten çantanda.';
+  if ((GUNS[t] || t === 'drone') && inv.includes(t)) return 'Zaten çantanda.';
   const i = freeSlot();
   if (i < 0) return 'Çantan dolu! Bir eşya bırakıp yeniden dene.';
   inv[i] = t; if (GUNS[t]) selected = i; updateHand(); renderHotbar();
@@ -2139,6 +2724,10 @@ function applyPurchase(id, on) {
     case 'ak47': case 'm416':
       if (on) { msg = giveItem(id); ammo = MAX_AMMO; }
       else { const i = inv.indexOf(id); if (i >= 0) { inv[i] = null; if (selected === i) selected = -1; updateHand(); } msg = 'Silah çantadan çıkarıldı.'; }
+      break;
+    case 'drone':
+      if (on) msg = giveItem('drone') + ' Eline al ve UÇUR\'a bas.';
+      else { if (drone.active) endDrone(); const i = inv.indexOf('drone'); if (i >= 0) { inv[i] = null; if (selected === i) selected = -1; updateHand(); } msg = 'Drone çantadan çıkarıldı.'; }
       break;
     case 'gun_isigi': applyDaylight(on); break;
     case 'guclu_fener': if (on) { flash.distance = 28; flash.angle = Math.PI / 5; flash.intensity = 60; } else { flash.distance = 20; flash.angle = Math.PI / 6.2; flash.intensity = 40; } break;
@@ -2179,7 +2768,7 @@ function closeBag() { closeOverlay(); }
 for (const b of document.querySelectorAll('.back')) b.addEventListener('click', () => {
   sfx.ui();
   const scr = b.closest('.screen').id;
-  if (scr === 'bag' || scr === 'missions' || scr === 'elevUI') return closeOverlay();
+  if (scr === 'bag' || scr === 'missions' || scr === 'elevUI' || scr === 'note') return closeOverlay();
   if (scr === 'shop' && shopReturn === 'pause') { state = 'paused'; return showScreen('pause'); }
   showScreen('menu'); refreshGold();
 });
@@ -2211,6 +2800,7 @@ loop();
 
 // Test/geliştirme için küçük bir kapı (oyunu etkilemez)
 window.__ds = {
+  get ambush() { return ambush; }, get round() { return round; }, get view3() { return view3; }, toggleView, startDrone, endDrone, drone, hags, startAmbush, setupRound2, VIL, get intro() { return intro; }, endIntro, carIn, droneIn, screamer, candles, muskaGrave, roadX, win,
   get state() { return state; }, set state(v) { state = v; }, agents, player, doors, items, power, elev, car, gate, breaker, done, MISSIONS,
   get inv() { return inv; }, get selected() { return selected; }, get ammo() { return ammo; }, newGame, addItem, interact, selectSlot, completeMission,
   bfs, nodeOfPos, nodePos, passable, caught, wisps, broadcastLocation, enterCar, exitCar, moveElevator, findTarget: () => findTarget(),

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="screen-orientation" content="landscape">
 <title>DUYULAN SES</title>
-<meta name="claude:search" content="DUYULAN SES: birinci şahıs 3D korku kaçış oyunu. Dört katlı bir evin bodrumundaki hücrede uyanırsın; Bekçi, Bekçinin Kızı, köpek Karabaş ve Mezarcı sesi duyunca gelir, her beş dakikada konumun tüm eve duyurulur. Sigorta ve jeneratörle elektriği getir, asansörle üst kata çık, ana kapı şalterini çek, arabayı tamir edip sür ve kaç. Görevler, can barı, sırt çantası, silahlar ve mağaza içerir.">
+<meta name="claude:search" content="DUYULAN SES: birinci şahıs 3D korku kaçış oyunu. Dört katlı bir evin bodrumundaki hücrede uyanırsın; Bekçi, Bekçinin Kızı, köpek Karabaş ve Mezarcı sesi duyunca gelir, her beş dakikada konumun tüm eve duyurulur. Sigorta ve jeneratörle elektriği getir, asansörle üst kata çık, ana kapı şalterini çek, arabayı tamir edip Davutlu köyüne sür; köyün Kara Gelinlerinden muskayla kurtul. Görevler, can barı, sırt çantası, 1./3. şahıs kamera, araba konsolu, drone, silahlar ve mağaza içerir.">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
@@ -24,6 +24,19 @@
     <button data-act="crouch" class="tb">EĞİL</button>
     <button data-act="drop" class="tb">BIRAK</button>
     <button data-act="light" class="tb">FENER</button>
+    <button data-act="cam" class="tb">KAMERA</button>
+    <button data-act="fly" id="flyBtn" class="tb gold hidden">UÇUR</button>
+  </div>
+  <!-- Araba konsolu -->
+  <div id="carPad">
+    <div class="cpL"><button data-car="left" aria-label="Sola">◀</button><button data-car="right" aria-label="Sağa">▶</button></div>
+    <div class="cpM"><button data-car="cam">KAMERA</button><button data-car="horn">KORNA</button><button data-car="exit">İN</button></div>
+    <div class="cpR"><button data-car="rev" class="rev">GERİ</button><button data-car="brake" class="brake">FREN</button><button data-car="gas" class="gas">GAZ</button></div>
+  </div>
+  <!-- Drone kumandası -->
+  <div id="dronePad">
+    <div class="dpL"><button data-dr="fwd" class="f">▲<small>İLERİ</small></button><button data-dr="left" class="l">◀<small>SOL</small></button><button data-dr="right" class="r">▶<small>SAĞ</small></button><button data-dr="back" class="b">▼<small>GERİ</small></button></div>
+    <div class="dpR"><button data-dr="up">YUKARI</button><button data-dr="down">AŞAĞI</button><button data-dr="land" class="land">İNDİR</button></div>
   </div>
 </div>
 
@@ -43,6 +56,7 @@
   <div id="toast"></div>
   <div id="broadcast"><b>KONUMUNUZ TÜM EVE DUYURULDU!</b><span>Herkes son bulunduğun yere geliyor. Hemen yer değiştir!</span></div>
   <div id="hotbar"></div>
+  <div id="droneHud" class="hidden"><b>● DRONE</b><span>Pil <i id="droneBat">150</i> sn</span><span>Mesafe <i id="droneDist">0</i> m</span><span>Yükseklik <i id="droneAlt">0</i> m</span></div>
   <div id="vignette"></div>
   <div id="hideOverlay" class="hidden"><div class="slats"></div><p>Dolabın içinde saklanıyorsun…<br><small>Çıkmak için Etkileşim (E)</small></p></div>
   <button id="btnPause" class="hudBtn" aria-label="Duraklat">II</button>
@@ -51,6 +65,9 @@
 </div>
 
 <div id="rotate"><div class="phone"></div><p>Telefonunu <b>yan</b> çevir.<br><small>DUYULAN SES yatay ekranda oynanır.</small></p></div>
+<div id="villageBanner"><div class="vsign"><small>T.C.</small><b>DAVUTLU KÖYÜNE</b><b>HOŞ GELDİNİZ</b><span>Nüfus: 0</span></div></div>
+<div id="screamer"></div>
+<button id="skipIntro" class="hidden">GEÇ ›</button>
 <div id="flashW"></div>
 <div id="fade"></div>
 <div id="bigText"></div>
@@ -60,7 +77,7 @@
   <div class="menuInner">
     <h1>DUYULAN SES</h1>
     <h2>Her ses seni ele verir</h2>
-    <p class="story">Dört katlı evin bodrumundaki demir hücrede uyandın. <b>Bekçi</b> tüfeğiyle dolaşıyor, <b>kızı</b> üst katta makasıyla bekliyor, <b>Karabaş</b> bahçede, <b>Mezarcı</b> mezarlıkta kazıyor. Çıkardığın her ses onları çağırır ve her 5 dakikada konumun tüm eve duyurulur. Elektriği getir, arabayı tamir et, ana kapıdan kaç. <b>5 günün var.</b></p>
+    <p class="story">Gece yarısı <b>Davutlu</b> köyüne girdin. Yolun ortasında kara çarşaflı biri duruyordu… Uyandığında dört katlı bir evin bodrumundaki demir hücredeydin. <b>Bekçi</b> tüfeğiyle dolaşıyor, <b>kızı</b> üst katta makasıyla bekliyor, <b>Karabaş</b> bahçede, <b>Mezarcı</b> mezarlıkta kazıyor. Çıkardığın her ses onları çağırır. Arabayı tamir et, ana kapıdan çık… ama Davutlu'dan çıkmak o kadar kolay değil. <b>5 günün var.</b></p>
     <div class="goldBox">Altın: <b class="goldNum">0</b></div>
     <div class="diff">
       <button data-diff="kolay">Kolay</button>
@@ -81,6 +98,10 @@
   <div class="panel">
     <h3>Nasıl oynanır</h3>
     <ul>
+      <li><b>Davutlu:</b> Ana kapının dışı kocaman bir köy. İlk kaçışta köyün Kara Gelinleri seni sarar ve bayıltır; hücrede uyanırsın. İkinci kaçışta Davut'un mezarındaki muskayı kürekle çıkar, arabayı yeniden tamir et ve köyün en güneyindeki bariyerden çık.</li>
+      <li><b>Araba konsolu:</b> ◀ ▶ direksiyon, GAZ, FREN, GERİ. KAMERA ile sürücü koltuğu / arkadan görünüm. Klavyede W gaz, S geri, Boşluk fren.</li>
+      <li><b>Kamera:</b> KAMERA düğmesi (V) yürürken ve sürerken 1. ve 3. şahıs arasında geçer.</li>
+      <li><b>Drone:</b> Mağazada (Ekipman). Eline alınca UÇUR düğmesi (U) çıkar. İLERİ, GERİ, SOL, SAĞ, YUKARI, AŞAĞI ile uç; açık kapılardan odalara gir. Sen uçarken bedenin savunmasız kalır!</li>
       <li><b>Amaç:</b> Arabayı tamir edip ana kapıdan kaçmak. Sırası: hücreden çık → sigortayı tak → bahçedeki jeneratöre benzin koy → asansörle 2. kata çık → ana kapı şalterini çek → araba anahtarını, aküyü, lastiği ve benzini bul → arabaya bin, kapıdan çık. Görevler listesi (✓ düğmesi) her adımı gösterir.</li>
       <li><b>Sırt çantası:</b> 10 bölme (mağazada 20). Anahtarlar, sigorta, benzin ve araba parçaları çantada durması yeterli: kapıya ya da makineye bakıp Etkileşim'e bas. Silahı ve diğer eşyaları üstteki bölmelere dokunarak eline al; SİLAH düğmesi silahlar arasında geçer. İlk yardıma dokununca kullanılır (+50 can).</li>
       <li><b>Ses:</b> Koşmak, kapılar, gıcırdayan tahtalar, jeneratör, araba ve özellikle silah sesi (yaklaşık 50 metre) tüm karakterleri sesin geldiği yere çağırır.</li>
@@ -93,7 +114,7 @@
     <div class="keys">
       <span><kbd>W A S D</kbd> yürü / sür</span><span><kbd>Fare</kbd> bak</span><span><kbd>Shift</kbd> koş</span><span><kbd>C</kbd> eğil</span>
       <span><kbd>E</kbd> etkileşim</span><span><kbd>Sol tık / F</kbd> ateş</span><span><kbd>R</kbd> silah değiştir</span><span><kbd>H</kbd> ilk yardım</span>
-      <span><kbd>1–0</kbd> bölme seç</span><span><kbd>Q</kbd> bırak</span><span><kbd>Tab</kbd> çanta</span><span><kbd>M</kbd> görevler</span><span><kbd>L</kbd> fener</span><span><kbd>Esc</kbd> duraklat</span>
+      <span><kbd>1–0</kbd> bölme seç</span><span><kbd>Q</kbd> bırak</span><span><kbd>Tab</kbd> çanta</span><span><kbd>M</kbd> görevler</span><span><kbd>L</kbd> fener</span><span><kbd>V</kbd> kamera</span><span><kbd>U</kbd> drone</span><span><kbd>Boşluk</kbd> fren / yüksel</span><span><kbd>Esc</kbd> duraklat</span>
     </div>
     <button class="back">GERİ</button>
   </div>
@@ -147,6 +168,21 @@
       <button data-floor="2"><b>1</b><small>1. kat</small></button>
       <button data-floor="1"><b>Z</b><small>Zemin</small></button>
       <button data-floor="0"><b>B</b><small>Bodrum</small></button>
+    </div>
+    <button class="back">KAPAT</button>
+  </div>
+</div>
+
+<!-- BEKÇİNİN GÜNLÜĞÜ -->
+<div id="note" class="screen hidden">
+  <div class="panel notePanel">
+    <h3>Bekçinin Defteri</h3>
+    <div class="paper">
+      <p><i>12 Kasım.</i> Davutlu'da artık kimse yaşamıyor. Ama geceleri meydandaki çeşmeden su sesi geliyor.</p>
+      <p><i>3 Aralık.</i> Kara çarşaflı kadınlar yine yolda dikiliyordu. Arabayla geçmeye çalışan herkesi sardılar. Kimse köyden çıkamıyor.</p>
+      <p><i>9 Aralık.</i> Davut'u bahçedeki mezarlığa gömdük. Boynundaki muskayla birlikte. Muska onundu; hayaletler ona dokunamazdı.</p>
+      <p><i>10 Aralık.</i> Kızım geceleri mezarın başında oturuyor. Köpek havlamıyor artık. Mezarcı her gece kazıyor ama hiçbir şey gömmüyor.</p>
+      <p class="blood">MUSKA OLMADAN KİMSE DAVUTLU'DAN ÇIKAMAZ</p>
     </div>
     <button class="back">KAPAT</button>
   </div>
