@@ -5,6 +5,8 @@ import * as Shop from './shop.js';
 import { CELL, LH, W, D, LEVELS, OX, OZ, OXM, OZM, LEVEL_NAMES, buildMaps, STAIRS, ELEVATOR, FURNITURE, GRAVES, SPOTS } from './maps.js';
 import { M, mat, box, cyl, makeWarden, makeDog, makeGhost, makeDaughter, makeGravedigger, makeWisp, makeCar, itemMesh, makeHag, makePlayer, makeDrone } from './models.js';
 import { screamerImage } from './faces.js';
+import { SCREAMERS, preload as preloadSprites } from './sprites.js';
+preloadSprites();
 import { buildVillage, roadX, VZ0, VZ1, PLAZA_Z, EXIT_Z } from './village.js';
 
 const $ = id => document.getElementById(id);
@@ -2190,7 +2192,7 @@ function updateDrone(dt) {
 }
 
 // =================== DAVUTLU: KÖY HAYALETLERİ (Kara Gelinler) ===================
-const hags = Array.from({ length: 34 }, () => { const m = makeHag(); m.group.visible = false; scene.add(m.group); return { m, active: false, pos: V(0, 0, 0), rise: 0, life: 0, horde: false, ang: 0, twitch: 0, sayT: 0 }; });
+const hags = Array.from({ length: 34 }, (_, i) => { const m = makeHag(['gelin', 'bataklik', 'yanmis'][i % 3]); m.group.visible = false; scene.add(m.group); return { m, active: false, pos: V(0, 0, 0), rise: 0, life: 0, horde: false, ang: 0, twitch: 0, sayT: 0 }; });
 let hagT = 6, villageT = 0, wasInVillage = false, ambush = null;
 const inVillage = () => player.pos.z > VZ0 + 0.5;
 function spawnHag(x, z, horde = false) {
@@ -2350,7 +2352,7 @@ function setupRound2() {
 
 // =================== GİRİŞ SAHNESİ: Davutlu'ya varış ===================
 let intro = null;
-const introHag = makeHag(); introHag.group.visible = false; scene.add(introHag.group);
+const introHag = makeHag('gelin'); introHag.group.visible = false; scene.add(introHag.group);
 function startIntro() {
   goLandscape(); sfx.init(); sfx.startAmbient();
   state = 'intro'; showScreen(null); $('hud').classList.add('hidden'); $('touch').classList.add('hidden');
@@ -2404,7 +2406,8 @@ function showBanner() {
 let screamerURL = null;
 function screamer() {
   if (!screamerURL) screamerURL = screamerImage();
-  const el = $('screamer'); el.style.backgroundImage = `url(${screamerURL})`; el.classList.add('on');
+  const url = Math.random() < 0.8 ? SCREAMERS[Math.floor(Math.random() * SCREAMERS.length)] : screamerURL;
+  const el = $('screamer'); el.style.backgroundImage = `url(${url})`; el.classList.add('on');
   sfx.screech(); setTimeout(() => el.classList.remove('on'), 140 + Math.random() * 80);
 }
 

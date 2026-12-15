@@ -1,5 +1,6 @@
 // DUYULAN SES — Karakter, araç ve eşya modelleri (tamamı özgün).
 import * as THREE from 'three';
+import { dress as wearArt } from './sprites.js';
 import { headGeometry, WARDEN_BUMPS, GHOST_BUMPS, DAUGHTER_BUMPS, wardenFaceTexture, ghostFaceTexture, daughterFaceTexture, sackFaceTexture, skullFaceTexture, clothTexture, furTexture, HAG_BUMPS, hagFaceTexture } from './faces.js';
 
 export const M = (o) => new THREE.MeshLambertMaterial(o);
@@ -74,7 +75,9 @@ export function makeWarden() {
   for (let i = -3; i <= 3; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12 + Math.random() * 0.05, 5), toothM); t.rotation.x = Math.PI; t.position.set(i * 0.075, 0.02, -0.02 - Math.abs(i) * 0.012); upper.add(t); }
   for (let i = -2; i <= 2; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 5), toothM); t.position.set(i * 0.08 + 0.03, -0.03, -0.02 - Math.abs(i) * 0.012); lower.add(t); }
   const setJaw = open => { mouth.scale.y = 0.07 + open * 0.16; lower.position.y = mouth.position.y - open * 0.22; };
-  return { group: g, body, torso, legs, arms, head, setJaw, gunTip, gunFlash, flashMesh, faceY: 2.3, faceDist: 0.62 };
+  const R = { group: g, body, torso, legs, arms, head, setJaw, gunTip, gunFlash, flashMesh, faceY: 1.86, faceDist: 0.62 };
+  wearArt(R, 'bekci', { height: 2.05, tilt: () => body.rotation.x, roll: () => head.rotation.z * 0.12 });
+  return R;
 }
 
 export function makeDog() {
@@ -99,7 +102,9 @@ export function makeDog() {
   const legs = [];
   for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { const l = box(0.08, 0.4, 0.08, fur, sx * 0.11, 0.2, sz * 0.3); g.add(l); legs.push(l); }
   const tail = box(0.04, 0.04, 0.3, fur, 0, 0.62, -0.5); tail.rotation.x = 0.6; g.add(tail);
-  return { group: g, head, legs, tail, faceY: 0.75, faceDist: 0.5 };
+  const R = { group: g, head, legs, tail, faceY: 0.72, faceDist: 0.5 };
+  wearArt(R, 'kopek', { height: 1.0, quad: true, roll: () => head.rotation.x * 0.3 });
+  return R;
 }
 
 export function makeGhost() {
@@ -286,7 +291,9 @@ export function makeDaughter() {
     const a = (i / 22) * Math.PI * 1.0 + Math.PI * 0.5, len = 0.45 + Math.random() * 0.4; // yalnız arka ve yanlar: yüz görünsün
     const st = box(0.03, len, 0.012, hair, Math.sin(a) * 0.12, 0.06 - len / 2, Math.cos(a) * 0.11); st.rotation.y = a; head.add(st);
   }
-  return { group: g, body, torso, legs, arms, head, faceY: 1.42, faceDist: 0.5 };
+  const R = { group: g, body, torso, legs, arms, head, faceY: 1.5, faceDist: 0.5 };
+  wearArt(R, 'kiz', { height: 1.65, tilt: () => body.rotation.x, roll: () => (head.rotation.z - 0.35) * 0.15 });
+  return R;
 }
 
 // ---------------- MEZARCI ----------------
@@ -321,7 +328,9 @@ export function makeGravedigger() {
   for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), eyeM); e.position.copy(sackGeo.userData.surface(s * 0.33, 0.12, 0.93).multiplyScalar(0.985)); e.scale.z = 0.4; s4.add(e); const pu = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: 0x200000 })); pu.position.copy(sackGeo.userData.surface(s * 0.33, 0.12, 0.93).multiplyScalar(1.01)); s4.add(pu); }
   // kanca ve ip
   head.add(cyl(0.012, 0.012, 0.5, M({ color: 0x6a5a3a }), 0, -0.35, 0.18, 5));
-  return { group: g, body, torso, legs, arms, head, faceY: 2.25, faceDist: 0.65 };
+  const R = { group: g, body, torso, legs, arms, head, faceY: 2.0, faceDist: 0.65 };
+  wearArt(R, 'mezarci', { height: 2.2, tilt: () => body.rotation.x, roll: () => head.rotation.z * 0.12 });
+  return R;
 }
 
 // ---------------- MEZAR HAYALETİ ----------------
@@ -333,7 +342,9 @@ export function makeWisp() {
     new THREE.MeshBasicMaterial({ map: skullFaceTexture(), transparent: true, opacity: 0.85 }));
   head.scale.set(0.2, 0.24, 0.21); head.position.y = 1.85; g.add(head);
   for (const s of [-1, 1]) { const a = box(0.06, 0.8, 0.06, cloth, s * 0.35, 1.4, 0.2); a.rotation.x = -1.1; a.rotation.z = s * 0.3; g.add(a); }
-  return { group: g, mats: [cloth, head.material], faceY: 1.85, faceDist: 0.55 };
+  const R = { group: g, mats: [cloth, head.material], faceY: 1.95, faceDist: 0.55 };
+  wearArt(R, 'ruh', { height: 2.2, ghost: true, float: true });
+  return R;
 }
 
 // ---------------- ARABA ----------------
@@ -379,7 +390,8 @@ export function makeCar() {
 // ---------------- KÖY HAYALETİ: KARA GELİN ----------------
 // Paylaşılan malzemeler: sürü halinde 30 tane çizilebilsin diye.
 let HAG_MATS = null;
-export function makeHag() {
+const HAG_KINDS = ['gelin', 'bataklik', 'yanmis'];
+export function makeHag(kind) {
   if (!HAG_MATS) HAG_MATS = {
     shroud: new THREE.MeshLambertMaterial({ color: 0x060505, emissive: 0x0a0608, transparent: true, opacity: 0.92, side: THREE.DoubleSide }),
     veil: new THREE.MeshLambertMaterial({ color: 0x141012, emissive: 0x050304, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }),
@@ -401,7 +413,10 @@ export function makeHag() {
     for (let f = 0; f < 4; f++) { const fi = box(0.016, 0.28, 0.016, m.skin, (f - 1.5) * 0.03, -0.14, 0.02); fi.rotation.x = 0.3; hand.add(fi); }
     a.rotation.x = -1.25; a.rotation.z = s * 0.12; arms.push(a);
   }
-  return { group: g, body, head, arms, faceY: 2.42, faceDist: 0.5 };
+  const R = { group: g, body, head, arms, faceY: 2.08, faceDist: 0.5 };
+  R.kind = kind || HAG_KINDS[Math.floor(Math.random() * 3)];
+  wearArt(R, R.kind, { height: 2.3, roll: () => head.rotation.z * 0.12 });
+  return R;
 }
 
 // ---------------- OYUNCU (3. şahıs görünüm) ----------------
