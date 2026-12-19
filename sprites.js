@@ -40,17 +40,24 @@ function rig(key) {
 
 const VERT = /* glsl */`
 attribute vec4 uvFB; attribute vec4 uvRL;
-varying vec4 vFB; varying vec4 vRL; varying vec3 vRN;
+varying vec4 vFB; varying vec4 vRL; varying vec3 vRN; varying float vHead;
+uniform float uHeadIdx;
 `;
 const FRAG = /* glsl */`
 uniform sampler2D tF, tB, tR, tL, eF, eB, eR, eL;
-varying vec4 vFB; varying vec4 vRL; varying vec3 vRN;
+varying vec4 vFB; varying vec4 vRL; varying vec3 vRN; varying float vHead;
 vec4 proj(sampler2D f, sampler2D b, sampler2D r, sampler2D l, bool alphaW) {
   vec3 n = normalize(vRN);
   vec4 cf = texture2D(f, vFB.xy), cb = texture2D(b, vFB.zw), cr = texture2D(r, vRL.xy), cl = texture2D(l, vRL.zw);
+  // kafada yüzün önü (öne ~60° içinde bakan her yer) yalnız ön çizimden boyanır; geçiş şakaklarda, saçta olur.
+  // Böylece çapraz bakınca yüzün ortasında dikiş / çift burun oluşmaz, kafanın yanları yine yan çizimden gelir.
+  float hd = clamp(vHead, 0.0, 1.0);
   vec3 a = pow(abs(n), vec3(4.0));
-  float wf = (n.z > 0.0 ? a.z : 0.0) * 1.7 + 0.004, wb = (n.z < 0.0 ? a.z : 0.0) + 0.002;
-  float wr = (n.x < 0.0 ? a.x : 0.0) * 0.9 + 0.002, wl = (n.x > 0.0 ? a.x : 0.0) * 0.9 + 0.002;
+  float hf = smoothstep(0.22, 0.5, n.z), side = 1.0 - hf;
+  float wf = mix((n.z > 0.0 ? a.z : 0.0) * 1.7, hf * 8.0, hd) + 0.004;
+  float wb = (n.z < 0.0 ? a.z : 0.0) + 0.002;
+  float sw = mix(0.9, side * 1.4, hd);
+  float wr = (n.x < 0.0 ? a.x : 0.0) * sw + 0.002, wl = (n.x > 0.0 ? a.x : 0.0) * sw + 0.002;
   wf += a.y * 0.5; wb += a.y * 0.5;
   if (alphaW) { wf *= cf.a + 0.01; wb *= cb.a + 0.01; wr *= cr.a + 0.01; wl *= cl.a + 0.01; }
   float s = wf + wb + wr + wl;
@@ -65,7 +72,7 @@ vec3 bumpN(vec3 sp, vec3 n, vec2 dH, float fd) {
 }
 `;
 function makeMat(key, ghost) {
-  const U = {};
+  const U = { uHeadIdx: { value: 4 } };
   'FBRL'.split('').forEach((c, i) => {
     const n = `chars/${key}_${['front', 'back', 'right', 'left'][i]}`;
     U['t' + c] = { value: tex(n + '.webp') };
@@ -78,7 +85,7 @@ function makeMat(key, ghost) {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\n' + VERT)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFB = uvFB; vRL = uvRL; vRN = normal;');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFB = uvFB; vRL = uvRL; vRN = normal;\nvHead = (abs(skinIndex.x - uHeadIdx) < 0.5 ? skinWeight.x : 0.0) + (abs(skinIndex.y - uHeadIdx) < 0.5 ? skinWeight.y : 0.0) + (abs(skinIndex.x - uHeadIdx + 1.0) < 0.5 ? skinWeight.x * 0.7 : 0.0);');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + FRAG)
       .replace('#include <map_fragment>', ghost
@@ -86,9 +93,10 @@ function makeMat(key, ghost) {
         : 'vec4 tc = proj(tF, tB, tR, tL, true); diffuseColor.rgb *= tc.rgb;')
       .replace('#include <emissivemap_fragment>', ghost ? '' : 'totalEmissiveRadiance *= proj(eF, eB, eR, eL, false).rgb;');
     if (!ghost) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>',
-      '#include <normal_fragment_maps>\n{ float hgt = dot(tc.rgb, vec3(0.3, 0.59, 0.11)); normal = bumpN(-vViewPosition, normal, vec2(dFdx(hgt), dFdy(hgt)) * 2.5, faceDirection); }');
+      '#include <normal_fragment_maps>\n{ float hgt = dot(tc.rgb, vec3(0.3, 0.59, 0.11)); normal = bumpN(-vViewPosition, normal, vec2(dFdx(hgt), dFdy(hgt)) * mix(2.5, 0.6, clamp(vHead, 0.0, 1.0)), faceDirection); }');
   };
-  m.customProgramCacheKey = () => 'dsSkin2' + (ghost ? 'G' : 'P');
+  m.customProgramCacheKey = () => 'dsSkin3' + (ghost ? 'G' : 'P');
+  m.userData.U = U;
   return m;
 }
 
@@ -134,6 +142,7 @@ function build(model, opts, H, holder, mat, R) {
   mesh.scale.setScalar(H); mesh.frustumCulled = false;
   holder.add(mesh);
   model.card = mesh; model.bones = B;
+  mat.userData.U.uHeadIdx.value = R.bones.findIndex(b => b[0] === 'head');
   // eldeki eşyalar bilek kemiğine taşınır
   for (const pr of opts.props || []) {
     const bone = B[pr.hand === 'L' ? 'wrL' : 'wrR']; if (!bone) continue;
