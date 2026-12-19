@@ -2092,7 +2092,12 @@ function endGame() {
 
 // =================== GÖRÜŞ: 1. / 3. ŞAHIS ===================
 let view3 = false;
-const pm = makePlayer(); pm.group.visible = false; scene.add(pm.group);
+let pm = makePlayer(save.hero || 'erkek'); pm.group.visible = false; scene.add(pm.group);
+function setHero(kind) {
+  save.hero = kind; Shop.save(save);
+  if (pm.kind !== kind) { scene.remove(pm.group); pm = makePlayer(kind); pm.group.visible = false; scene.add(pm.group); }
+  for (const b of document.querySelectorAll('[data-hero]')) b.classList.toggle('on', b.dataset.hero === kind);
+}
 function toggleView() {
   view3 = !view3; sfx.ui();
   toast(view3 ? '3. şahıs görünüm' : '1. şahıs görünüm', 1.2);
@@ -2116,10 +2121,8 @@ function updatePlayerModel(moving, running) {
   const show = (view3 && !player.inCar && !player.hidden) || drone.active;
   pm.group.visible = show; if (!show) return;
   pm.group.position.set(player.pos.x, player.y, player.pos.z); pm.group.rotation.y = yaw + Math.PI;
-  pm.group.scale.y = player.crouch ? 0.72 : 1;
-  const sw = moving ? Math.sin(player.bob) * (running ? 0.8 : 0.5) : 0;
-  pm.legs[0].rotation.x = sw; pm.legs[1].rotation.x = -sw;
-  pm.arms[0].rotation.x = -sw * 0.7; pm.arms[1].rotation.x = held() ? -1.2 : sw * 0.7;
+  pm.crouch = player.crouch;   // iskelet çömelir (diz ve kalça bükülür)
+  pm.arms[0].rotation.x = 0; pm.arms[1].rotation.x = held() ? -1.2 : 0;   // yürüyüş salınımını iskelet kendisi yapar
 }
 
 // =================== ARABA KONSOLU (dokunmatik) ===================
@@ -2792,6 +2795,8 @@ function toMenu() {
   state = 'menu'; sfx.stopAmbient(); sfx.stopAllLoops(); shutUp(); $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); $('fade').style.opacity = 0;
   player.inCar = false; showScreen('menu'); refreshGold();
 }
+for (const b of document.querySelectorAll('[data-hero]')) b.addEventListener('click', () => { sfx.init(); sfx.ui(); setHero(b.dataset.hero); });
+setHero(save.hero || 'erkek');
 for (const b of document.querySelectorAll('[data-diff]')) b.addEventListener('click', () => { diff = b.dataset.diff; save.difficulty = diff; Shop.save(save); refreshDiff(); sfx.init(); sfx.ui(); });
 function muteLabel() { const t = 'Ses: ' + (sfx.muted ? 'Kapalı' : 'Açık'); $('btnMute').textContent = t; $('btnPauseMute').textContent = t; }
 $('btnMute').addEventListener('click', () => { sfx.init(); sfx.setMuted(!sfx.muted); muteLabel(); });
@@ -2807,5 +2812,5 @@ window.__ds = {
   get state() { return state; }, set state(v) { state = v; }, agents, player, doors, items, power, elev, car, gate, breaker, done, MISSIONS,
   get inv() { return inv; }, get selected() { return selected; }, get ammo() { return ammo; }, newGame, addItem, interact, selectSlot, completeMission,
   bfs, nodeOfPos, nodePos, passable, caught, wisps, broadcastLocation, enterCar, exitCar, moveElevator, findTarget: () => findTarget(),
-  get target() { return target; }, setView(x, y, z, yw, pt) { player.pos.set(x, 0, z); player.y = y; yaw = yw; pitch = pt || 0; }, cellAt, MAPS,
+  get pm() { return pm; }, ghostM, setHero, get target() { return target; }, setView(x, y, z, yw, pt) { player.pos.set(x, 0, z); player.y = y; yaw = yw; pitch = pt || 0; }, cellAt, MAPS,
 };

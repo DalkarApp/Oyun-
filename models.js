@@ -76,7 +76,7 @@ export function makeWarden() {
   for (let i = -2; i <= 2; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 5), toothM); t.position.set(i * 0.08 + 0.03, -0.03, -0.02 - Math.abs(i) * 0.012); lower.add(t); }
   const setJaw = open => { mouth.scale.y = 0.07 + open * 0.16; lower.position.y = mouth.position.y - open * 0.22; };
   const R = { group: g, body, torso, legs, arms, head, setJaw, gunTip, gunFlash, flashMesh, faceY: 1.72, faceDist: 0.62 };
-  wearArt(R, 'bekci', { height: 2.05, tilt: () => body.rotation.x, roll: () => head.rotation.z * 0.12 });
+  wearArt(R, 'bekci', { height: 2.05, tilt: () => body.rotation.x, props: [{ obj: gun, hand: 'R', at: [0, -0.2, 0.05] }] });
   return R;
 }
 
@@ -103,7 +103,7 @@ export function makeDog() {
   for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { const l = box(0.08, 0.4, 0.08, fur, sx * 0.11, 0.2, sz * 0.3); g.add(l); legs.push(l); }
   const tail = box(0.04, 0.04, 0.3, fur, 0, 0.62, -0.5); tail.rotation.x = 0.6; g.add(tail);
   const R = { group: g, head, legs, tail, faceY: 0.72, faceDist: 0.5 };
-  wearArt(R, 'kopek', { height: 1.0, quad: true, roll: () => head.rotation.x * 0.3 });
+  wearArt(R, 'kopek', { height: 1.0, quad: true });
   return R;
 }
 
@@ -131,7 +131,9 @@ export function makeGhost() {
     const st = box(0.03, len, 0.012, hairM, Math.sin(a) * 0.13, 1.72 - len / 2, Math.cos(a) * 0.12); st.rotation.y = a; g.add(st);
   }
   g.visible = false;
-  return { group: g, mats, head, setOpacity(o) { for (const m of mats) m.opacity = o; } };
+  const R = { group: g, mats, head, setOpacity(o) { for (const m of mats) m.opacity = o; } };
+  wearArt(R, 'soluk', { height: 1.7, ghost: true, float: true });
+  return R;
 }
 
 export function itemMesh(type) {
@@ -292,7 +294,7 @@ export function makeDaughter() {
     const st = box(0.03, len, 0.012, hair, Math.sin(a) * 0.12, 0.06 - len / 2, Math.cos(a) * 0.11); st.rotation.y = a; head.add(st);
   }
   const R = { group: g, body, torso, legs, arms, head, faceY: 1.45, faceDist: 0.5 };
-  wearArt(R, 'kiz', { height: 1.65, tilt: () => body.rotation.x, roll: () => (head.rotation.z - 0.35) * 0.15 });
+  wearArt(R, 'kiz', { height: 1.65, tilt: () => body.rotation.x, props: [{ obj: sc, hand: 'R', at: [0, -0.07, 0.03] }, { obj: doll, hand: 'L', at: [0, -0.07, 0.04] }] });
   return R;
 }
 
@@ -329,7 +331,7 @@ export function makeGravedigger() {
   // kanca ve ip
   head.add(cyl(0.012, 0.012, 0.5, M({ color: 0x6a5a3a }), 0, -0.35, 0.18, 5));
   const R = { group: g, body, torso, legs, arms, head, faceY: 1.9, faceDist: 0.65 };
-  wearArt(R, 'mezarci', { height: 2.2, tilt: () => body.rotation.x, roll: () => head.rotation.z * 0.12 });
+  wearArt(R, 'mezarci', { height: 2.2, tilt: () => body.rotation.x, props: [{ obj: shovel, hand: 'R', at: [0, -0.25, 0.08] }] });
   return R;
 }
 
@@ -415,12 +417,12 @@ export function makeHag(kind) {
   }
   const R = { group: g, body, head, arms, faceY: 2.05, faceDist: 0.5 };
   R.kind = kind || HAG_KINDS[Math.floor(Math.random() * 3)];
-  wearArt(R, R.kind, { height: 2.3, roll: () => head.rotation.z * 0.12 });
+  wearArt(R, R.kind, { height: 2.3 });
   return R;
 }
 
 // ---------------- OYUNCU (3. şahıs görünüm) ----------------
-export function makePlayer() {
+export function makePlayer(kind = 'erkek') {
   const g = new THREE.Group();
   const jacket = M({ color: 0x2a3036 }), jeans = M({ color: 0x1c2434 }), skin = M({ color: 0xb08a70 }), hair = M({ color: 0x1a120c }), bag = M({ color: 0x5a3a20 });
   const legs = [];
@@ -435,7 +437,9 @@ export function makePlayer() {
   // sırt çantası
   g.add(box(0.36, 0.46, 0.18, bag, 0, 1.2, -0.22)); g.add(box(0.3, 0.16, 0.06, M({ color: 0x6a4a2a }), 0, 1.05, -0.32));
   for (const s of [-1, 1]) g.add(box(0.04, 0.5, 0.03, mat.black, s * 0.14, 1.25, 0.13));
-  return { group: g, legs, arms, head };
+  const R = { group: g, legs, arms, head, kind };
+  wearArt(R, kind, { height: kind === 'kadin' ? 1.68 : 1.8 });
+  return R;
 }
 
 // ---------------- DRONE ----------------

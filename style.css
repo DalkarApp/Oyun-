@@ -306,3 +306,11 @@ body.touch #btnMissions{left:calc(112px + env(safe-area-inset-left))}
 .notePanel .paper i{color:#5a2a10}
 .notePanel .blood{color:#8a0a08;font:700 18px Oswald,sans-serif;letter-spacing:.06em;transform:rotate(-2deg)}
 #missionList li.locked{opacity:.55}
+
+.pickRow{display:flex;flex-direction:column;gap:12px;align-items:center}
+.heroPick{display:flex;gap:10px;justify-content:center}
+.heroPick button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 10px 4px;min-width:96px;background:rgba(20,8,6,.7)}
+.heroPick img{height:92px;width:auto;filter:drop-shadow(0 0 6px rgba(0,0,0,.8));opacity:.75;transition:opacity .15s,transform .15s}
+.heroPick button.on{background:#3a120e;border-color:#e0b34a;color:#ffe2a0}
+.heroPick button.on img{opacity:1;transform:scale(1.06)}
+@media (max-height:430px){.pickRow{flex-direction:row;gap:14px}.heroPick button{flex-direction:row;gap:8px;padding:2px 12px 2px 6px}.heroPick img{height:42px}}

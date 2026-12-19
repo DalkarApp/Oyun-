@@ -28,7 +28,8 @@ ve `http://localhost:8000` adresini aç. Telefonda yatay oynanır.
 - `maps.js`: 4 katlı ev ve bahçe haritası, eşya noktaları, mobilyalar
 - `village.js`: Davutlu köyü (yaklaşık 300 × 630 m): yol, evler, lambalar, meydan, çeşme, muhtarlık, köy mezarlığı, çarpışma
 - `models.js`: karakter (Kara Gelin, oyuncu dahil), araba, drone ve eşya modelleri
-- `sprites.js` + `chars/`: 3D karakterler (Bekçi, Kızı, Karabaş, Mezarcı, Mezar Ruhu, Kara Gelin: normal, bataklık, yanmış). Gövdeler çizimlerin ön ve yan silüetlerinden oyulmuş 3D ağlardır (`chars/<isim>.json`); yüzey 4 yönün çizimiyle boyanır; bacak, kol, kafa, gövde, kuyruk ve çene 3D olarak hareket eder.
+- `sprites.js` + `chars/`: iskeletli 3D karakterler (Bekçi, Kızı, Karabaş, Mezarcı, Mezar Ruhu, Soluk Kız, Kara Gelin: normal, bataklık, yanmış; oyuncu: Erkek / Kadın). Her karakter `chars/<isim>.json` içinde bir insan iskeleti (kalça, omurga, göğüs, boyun, kafa, omuz-dirsek-bilek, kalça-diz-ayak bileği; köpekte dört bacak, kuyruk) ve ona deri ağırlıklarıyla bağlı 3D gövdedir; yüzey 4 yönün çizimiyle kemik kemik boyanır. Hareket: dizleri büken yürüyüş/koşu döngüsü, kol karşı salınımı, yay-sönümlü kafa/gövde/kol takibi, ivmede öne-arkaya yaylanma, yerçekimiyle sırtüstü devrilme ve kalkma, oyuncuda çömelme. Silah, makas, bebek ve kürek bilek kemiğinde taşınır.
+- Ana menüde karakter seçimi: Erkek / Kadın (seçim kaydedilir, 3. şahıs görünümde ve drone'dan bu model görünür).
 - `faces.js`: prosedürel yüz dokuları
 - `sound.js`: Web Audio ile üretilen tüm ses efektleri
 - `shop.js`: mağaza ve kayıt (şu an TEST_MODE: her şey ücretsiz; ödeme `odemeBaslat` içine bağlanacak)
