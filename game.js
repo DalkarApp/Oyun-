@@ -1673,6 +1673,7 @@ function animateAgent(a, moving, speed, dt) {
     m.head.rotation.y = a.state === 'investigate' && !a.path.length ? Math.sin(gameTime * 2) * 0.6 : 0;
     if (a.id === 'daughter') { m.head.rotation.z = 0.35 + (Math.random() < 0.04 ? (Math.random() - 0.5) * 0.9 : 0); m.torso.rotation.x = 0.3 + Math.sin(gameTime * 1.3) * 0.05; }
     if (m.setJaw) m.setJaw(a.state === 'chase' ? 0.5 + Math.sin(gameTime * 9) * 0.3 : 0.08);
+    m.digging = a.id === 'digger' && !moving && a.state === 'patrol';
     // kovalarken kafa kırılır gibi seğirir
     if (a.state === 'chase' && a.id !== 'daughter') { a.tw = (a.tw || 0) - dt; if (a.tw <= 0) { a.tw = 0.15 + Math.random() * 0.9; a.twz = (Math.random() - 0.5) * 0.9; } m.head.rotation.z += (a.twz - m.head.rotation.z) * Math.min(1, dt * 25); }
     else if (a.id !== 'daughter') m.head.rotation.z *= 0.9;

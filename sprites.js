@@ -49,12 +49,19 @@ vec4 proj(sampler2D f, sampler2D b, sampler2D r, sampler2D l, bool alphaW) {
   vec3 n = normalize(vRN);
   vec4 cf = texture2D(f, vFB.xy), cb = texture2D(b, vFB.zw), cr = texture2D(r, vRL.xy), cl = texture2D(l, vRL.zw);
   vec3 a = pow(abs(n), vec3(4.0));
-  float wf = (n.z > 0.0 ? a.z : 0.0) + 0.004, wb = (n.z < 0.0 ? a.z : 0.0) + 0.002;
+  float wf = (n.z > 0.0 ? a.z : 0.0) * 1.7 + 0.004, wb = (n.z < 0.0 ? a.z : 0.0) + 0.002;
   float wr = (n.x < 0.0 ? a.x : 0.0) * 0.9 + 0.002, wl = (n.x > 0.0 ? a.x : 0.0) * 0.9 + 0.002;
   wf += a.y * 0.5; wb += a.y * 0.5;
   if (alphaW) { wf *= cf.a + 0.01; wb *= cb.a + 0.01; wr *= cr.a + 0.01; wl *= cl.a + 0.01; }
   float s = wf + wb + wr + wl;
   return (cf * wf + cb * wb + cr * wr + cl * wl) / s;
+}
+// çizimin açık-koyu tonlarından yüzey kabartması (kırışık, kumaş kıvrımı, yara): ışık bunlara göre gölge düşürür
+vec3 bumpN(vec3 sp, vec3 n, vec2 dH, float fd) {
+  vec3 sx = normalize(dFdx(sp)), sy = normalize(dFdy(sp));
+  vec3 r1 = cross(sy, n), r2 = cross(n, sx);
+  float det = dot(sx, r1) * fd;
+  return normalize(abs(det) * n - sign(det) * (dH.x * r1 + dH.y * r2));
 }
 `;
 function makeMat(key, ghost) {
@@ -66,7 +73,7 @@ function makeMat(key, ghost) {
   });
   const m = ghost
     ? new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: false, color: 0xd8f0ff, side: THREE.DoubleSide })
-    : new THREE.MeshLambertMaterial({ emissive: 0xffffff });
+    : new THREE.MeshPhongMaterial({ emissive: 0xffffff, specular: 0x262220, shininess: 22 });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
@@ -78,8 +85,10 @@ function makeMat(key, ghost) {
         ? 'vec4 tc = proj(tF, tB, tR, tL, true); diffuseColor *= tc; diffuseColor.a = clamp(tc.a * 1.4, 0.0, 1.0) * opacity; if (diffuseColor.a < 0.04) discard;'
         : 'vec4 tc = proj(tF, tB, tR, tL, true); diffuseColor.rgb *= tc.rgb;')
       .replace('#include <emissivemap_fragment>', ghost ? '' : 'totalEmissiveRadiance *= proj(eF, eB, eR, eL, false).rgb;');
+    if (!ghost) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>',
+      '#include <normal_fragment_maps>\n{ float hgt = dot(tc.rgb, vec3(0.3, 0.59, 0.11)); normal = bumpN(-vViewPosition, normal, vec2(dFdx(hgt), dFdy(hgt)) * 2.5, faceDirection); }');
   };
-  m.customProgramCacheKey = () => 'dsSkin' + (ghost ? 'G' : 'L');
+  m.customProgramCacheKey = () => 'dsSkin2' + (ghost ? 'G' : 'P');
   return m;
 }
 
@@ -169,7 +178,7 @@ function bipedAnimator(model, B, opts, H) {
   const legLen = B.hipL.userData.rest.length() + B.knL.userData.rest.length() + B.anL.userData.rest.length();
   const S = {}; const sp = (n, k, z) => (S[n] = S[n] || new Spring(k, z));
   const seed = Math.random() * 10;
-  let phase = Math.random() * 6, fall = 0, fallV = 0, getUp = 0, twT = 0, tw = 0;
+  let phase = Math.random() * 6, fall = 0, fallV = 0, getUp = 0, twT = 0, tw = 0, digT = 0;
   const ghost = !!opts.ghost, float = !!opts.float;
   const arms = model.arms || [], head = model.head;
   return (dt, t, st, holder) => {
@@ -200,6 +209,11 @@ function bipedAnimator(model, B, opts, H) {
     const hx = head ? head.rotation.x : 0, hy = head ? head.rotation.y : 0, hz = head ? head.rotation.z : 0;
     const torso = model.torso ? model.torso.rotation.x : 0;
     const crouch = model.crouch ? 1 : 0;
+    // kazma döngüsü: küreği toprağa bas, kaldır, omuz üstünden at
+    const digW = sp('dig', 20, 1).step(model.digging && spd < 0.4 && !down ? 1 : 0, dt);
+    if (digW > 0.01) digT += dt;
+    const du = (digT / 2.1) % 1, push = 0.5 - 0.5 * Math.cos(du * Math.PI * 2);
+    const toss = du > 0.6 ? Math.sin((du - 0.6) / 0.4 * Math.PI) : 0;
     // --- bacaklar: yürüyüş döngüsü (salınımda diz bükülür, basışta gerilir) ---
     const legs = [[B.hipL, B.knL, B.anL], [B.hipR, B.knR, B.anR]];
     for (let i = 0; i < 2; i++) {
@@ -209,6 +223,7 @@ function bipedAnimator(model, B, opts, H) {
       let kf = amp * (0.1 + (0.85 + 0.5 * run) * Math.pow(Math.max(0, Math.cos(th + 0.35)), 1.6));
       if (float) { hf = Math.sin(t * 1.3 + i * 2) * 0.08 - 0.1; kf = 0.25 + Math.sin(t * 1.3 + i) * 0.1; }
       hf = hf * (1 - crouch) - 1.05 * crouch; kf = kf * (1 - crouch) + 1.7 * crouch;
+      hf -= digW * (0.1 + 0.35 * push); kf += digW * (0.12 + 0.5 * push);
       // düşerken dizler bükülür, yerde gevşer; kalkarken çömelir
       hf += lying * (down ? -0.35 - i * 0.1 : -1.2 * rising);
       kf += lying * (down ? 0.45 : 1.9 * rising);
@@ -224,11 +239,11 @@ function bipedAnimator(model, B, opts, H) {
     const bank = sp('bank', 40, 0.7).step(clamp(-st.turn * 0.05 * amp, -0.2, 0.2), dt);
     B.root.position.y = B.root.userData.rest.y + bob - crouch * 0.17 + (float ? Math.sin(t * 1.6 + seed) * 0.02 : 0);
     setRot(B.root, 0.04 * amp + lean * 0.5 + crouch * 0.25 + rising * 0.5, 0.1 * amp * sL, 0.035 * amp * cL + bank + (1 - amp) * Math.sin(t * 0.5 + seed) * 0.015);
-    setRot(B.spine, 0.03 * amp + 0.1 * run + lean * 0.5 + torso * 0.5 + breathe * 0.01 + rising * 0.4, -0.12 * amp * sL, -0.02 * amp * cL);
-    setRot(B.chest, torso * 0.5 + breathe * 0.025 + crouch * 0.2, -0.06 * amp * sL, 0);
+    setRot(B.spine, 0.03 * amp + 0.1 * run + lean * 0.5 + torso * 0.5 + breathe * 0.01 + rising * 0.4 + digW * (0.25 + 0.3 * push), -0.12 * amp * sL - digW * toss * 0.45, -0.02 * amp * cL);
+    setRot(B.chest, torso * 0.5 + breathe * 0.025 + crouch * 0.2 + digW * 0.15 * push, -0.06 * amp * sL - digW * toss * 0.3, 0);
     // --- kafa: gecikmeli takip, ara sıra seğirme ---
     twT -= dt; if (twT <= 0) { twT = 0.3 + Math.random() * 2.5; tw = Math.random() < 0.3 ? (Math.random() - 0.5) * 0.15 : 0; }
-    const hxS = sp('hx', 70, 0.65).step(hx * 0.8 - lean * 0.4 - 0.05 * run + (down ? lying * 0.35 : 0) + (ghost ? 0.15 : 0), dt);
+    const hxS = sp('hx', 70, 0.65).step(hx * 0.8 - lean * 0.4 - 0.05 * run + (down ? lying * 0.35 : 0) + (ghost ? 0.15 : 0) + digW * 0.3, dt);
     const hyS = sp('hy', 50, 0.7).step(hy + st.turn * 0.08 + Math.sin(t * 0.37 + seed) * 0.12 * (1 - amp), dt);
     const hzS = sp('hz', 90, 0.55).step(hz * 0.9 + tw, dt);
     setRot(B.neck, hxS * 0.4, hyS * 0.4, hzS * 0.4);
@@ -243,6 +258,12 @@ function bipedAnimator(model, B, opts, H) {
       let el = src < -0.35 ? -0.15 : -0.12 - (0.25 + 0.9 * run) * amp * Math.max(0, s * sL);
       let ab = (i ? 0 : azL) * 0.6;
       if (crouch) { fl = Math.min(fl, -0.35); el -= 0.4; }
+      // küreği taşırken sağ kol önde ve bükülü durur, az sallanır
+      if (opts.carry && i === 1 && src >= -0.35) { fl = -0.3 + swing * 0.3; el = -0.65; }
+      if (digW > 0.01) {
+        const df = i ? -0.55 - 0.45 * push : -0.85 - 0.3 * push, de = i ? -0.5 + 0.3 * push : -0.9 + 0.3 * push;
+        fl = fl * (1 - digW) + df * digW; el = el * (1 - digW) + de * digW; ab += digW * (i ? 0.15 : -0.35);
+      }
       // düşerken kollar savrulur, yerde açık kalır, kalkarken yere dayanır
       if (lying > 0) {
         const fl2 = down ? -1.0 - 0.6 * Math.sin(t * 5 + i) * (1 - lying) : -0.3;
