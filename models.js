@@ -331,7 +331,7 @@ export function makeGravedigger() {
   // kanca ve ip
   head.add(cyl(0.012, 0.012, 0.5, M({ color: 0x6a5a3a }), 0, -0.35, 0.18, 5));
   const R = { group: g, body, torso, legs, arms, head, faceY: 1.9, faceDist: 0.65 };
-  wearArt(R, 'mezarci', { height: 2.2, tilt: () => body.rotation.x, carry: true, props: [{ obj: shovel, hand: 'R', at: [0, -0.4, 0.05], rot: [-0.35, 0, 0] }] });
+  wearArt(R, 'mezarci', { height: 2.2, tilt: () => body.rotation.x, carry: true, props: [{ obj: shovel, hand: 'R', at: [0, -0.55, 0.05], rot: [0.75, 0, 0] }] });
   return R;
 }
 

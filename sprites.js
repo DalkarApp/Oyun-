@@ -53,10 +53,10 @@ vec4 proj(sampler2D f, sampler2D b, sampler2D r, sampler2D l, bool alphaW) {
   // Böylece çapraz bakınca yüzün ortasında dikiş / çift burun oluşmaz, kafanın yanları yine yan çizimden gelir.
   float hd = clamp(vHead, 0.0, 1.0);
   vec3 a = pow(abs(n), vec3(4.0));
-  float hf = smoothstep(0.22, 0.5, n.z), side = 1.0 - hf;
+  float hf = smoothstep(0.25, 0.5, n.z);
   float wf = mix((n.z > 0.0 ? a.z : 0.0) * 1.7, hf * 8.0, hd) + 0.004;
   float wb = (n.z < 0.0 ? a.z : 0.0) + 0.002;
-  float sw = mix(0.9, side * 1.4, hd);
+  float sw = mix(0.9, (1.0 - hf) * 1.4, hd);
   float wr = (n.x < 0.0 ? a.x : 0.0) * sw + 0.002, wl = (n.x > 0.0 ? a.x : 0.0) * sw + 0.002;
   wf += a.y * 0.5; wb += a.y * 0.5;
   if (alphaW) { wf *= cf.a + 0.01; wb *= cb.a + 0.01; wr *= cr.a + 0.01; wl *= cl.a + 0.01; }
@@ -79,7 +79,7 @@ function makeMat(key, ghost) {
     U['e' + c] = { value: ghost ? null : tex(n + '_e.webp') };
   });
   const m = ghost
-    ? new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: false, color: 0xd8f0ff, side: THREE.DoubleSide })
+    ? new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: true, color: 0xd8f0ff })
     : new THREE.MeshPhongMaterial({ emissive: 0xffffff, specular: 0x262220, shininess: 22 });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
@@ -166,7 +166,7 @@ function build(model, opts, H, holder, mat, R) {
     const ns = st.spd + (s - st.spd) * Math.min(1, dt * 6);
     st.acc += ((ns - st.spd) / dt - st.acc) * Math.min(1, dt * 5); st.spd = ns;
     const yaw = model.group.rotation.y;
-    if (st.yaw0 !== null) { let d = yaw - st.yaw0; d = Math.atan2(Math.sin(d), Math.cos(d)); st.turn += (d / dt - st.turn) * Math.min(1, dt * 5); }
+    if (st.yaw0 !== null) { let d = yaw - st.yaw0; d = Math.atan2(Math.sin(d), Math.cos(d)); st.turn += (clamp(d / dt, -4, 4) - st.turn) * Math.min(1, dt * 5); }
     st.yaw0 = yaw;
     anim(dt, now / 1000, st, holder);
     holder.updateMatrixWorld(true);
@@ -252,11 +252,15 @@ function bipedAnimator(model, B, opts, H) {
     setRot(B.chest, torso * 0.5 + breathe * 0.025 + crouch * 0.2 + digW * 0.15 * push, -0.06 * amp * sL - digW * toss * 0.3, 0);
     // --- kafa: gecikmeli takip, ara sıra seğirme ---
     twT -= dt; if (twT <= 0) { twT = 0.3 + Math.random() * 2.5; tw = Math.random() < 0.3 ? (Math.random() - 0.5) * 0.15 : 0; }
-    const hxS = sp('hx', 70, 0.65).step(hx * 0.8 - lean * 0.4 - 0.05 * run + (down ? lying * 0.35 : 0) + (ghost ? 0.15 : 0) + digW * 0.3, dt);
-    const hyS = sp('hy', 50, 0.7).step(hy + st.turn * 0.08 + Math.sin(t * 0.37 + seed) * 0.12 * (1 - amp), dt);
-    const hzS = sp('hz', 90, 0.55).step(hz * 0.9 + tw, dt);
-    setRot(B.neck, hxS * 0.4, hyS * 0.4, hzS * 0.4);
-    setRot(B.head, hxS * 0.6 - 0.04 * amp * Math.abs(cL), hyS * 0.6, hzS * 0.6);
+    // bakış dengesi: gövde öne eğilse de kafa gözler ileri bakacak kadar geri kalkar (gerçek insanlar gibi);
+    // kafa yana yatması küçük tutulur — büyük açılar yüzü ve boynu kırık gibi gösteriyordu
+    const bodyPitch = 0.04 * amp + lean + crouch * 0.45 + 0.03 * amp + 0.1 * run + torso + digW * (0.25 + 0.45 * push);
+    const gaze = down || lying > 0.05 ? 0 : -0.8 * bodyPitch;
+    const hxS = sp('hx', 70, 0.65).step(clamp(hx, -0.5, 0.5) * 0.5 + gaze + (down ? lying * 0.35 : 0) + (ghost ? 0.1 : 0) + digW * 0.35, dt);
+    const hyS = sp('hy', 50, 0.7).step(clamp(clamp(hy, -0.7, 0.7) + st.turn * 0.06 + Math.sin(t * 0.37 + seed) * 0.12 * (1 - amp), -0.8, 0.8), dt);
+    const hzS = sp('hz', 90, 0.6).step(clamp(hz, -0.6, 0.6) * 0.22 + tw * 0.6, dt);
+    setRot(B.neck, hxS * 0.45, hyS * 0.35, hzS * 0.3);
+    setRot(B.head, hxS * 0.55 - 0.03 * amp * Math.abs(cL), hyS * 0.65, hzS * 0.7);
     // --- kollar: uzanma / nişan / vuruş eski açılardan, yoksa yürüyüşe karşı salınım ---
     const ghostArm = ghost && !arms.length ? -0.55 + Math.sin(t * 1.2) * 0.1 : null;
     for (let i = 0; i < 2; i++) {
